@@ -1,5 +1,6 @@
 "use client";
 import {withLearnerDeletionRetry} from "../../lib/learnerDeletionRetry.mjs";
+import TeacherAnalyticsPreview from '../../components/TeacherAnalyticsPreview';
 import TeacherOverviewProfile from '../../components/TeacherOverviewProfile';
 import TeacherLiveTimelines from '../../components/TeacherLiveTimelines';
 import Select from '../../components/Select';
@@ -1055,8 +1056,6 @@ export default function TeacherPage() {
     setSecurityOpen,
   ] = useState(false);
 
-  const securityDropdownContentRef = useRef(null);
-
   const [
     profileForm,
     setProfileForm,
@@ -1072,11 +1071,14 @@ export default function TeacherPage() {
     two_factor_enabled: false,
   });
 
-  const [securityEmail, setSecurityEmail] = useState("");
   const [securityLoading, setSecurityLoading] = useState(false);
   const [twoFactorSetup, setTwoFactorSetup] = useState(null);
   const [twoFactorSetupOpen, setTwoFactorSetupOpen] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState("");
+
+  useEffect(() => {
+    if (twoFactorSetupOpen) return acquirePageScrollLock();
+  }, [twoFactorSetupOpen]);
 
   const [
     activeHostSession,
@@ -1229,7 +1231,6 @@ export default function TeacherPage() {
               "",
           });
 
-          setSecurityEmail(data.user.email || "");
           setSecurityStatus({
             email: data.user.email || "",
             email_verified: Boolean(data.user.email_verified),
@@ -1763,8 +1764,8 @@ export default function TeacherPage() {
 
   const dashboardRows =
     useMemo(() => {
-      const safeLearners = Array.isArray(learners)
-        ? learners.filter(Boolean)
+      const safeLearners = Array.isArray(allLearners)
+        ? allLearners.filter(Boolean)
         : [];
 
       const safeAssessments = Array.isArray(
@@ -1821,12 +1822,9 @@ export default function TeacherPage() {
               )
               .sort(
                 (a, b) =>
-                  new Date(
-                    b.date_administered
-                  ) -
-                  new Date(
-                    a.date_administered
-                  )
+                  (Date.parse(b.date_administered || b.assessment_date) || 0) -
+                  (Date.parse(a.date_administered || a.assessment_date) || 0) ||
+                  Number(b.id) - Number(a.id)
               );
 
           const latest =
@@ -1849,19 +1847,21 @@ export default function TeacherPage() {
         }
       );
     }, [
-      learners,
+      allLearners,
       assessments,
     ]);
 
   const learnerPeriodResults = useMemo(() => latestLearnerPeriodResults(assessments), [assessments]);
 
   const stats = useMemo(() => ({
-    total: learners.length,
+    total: allLearners.length,
     sectionsAssigned: new Set((classCatalog.sections||[]).filter(section=>!section.deletedAt&&!section.unassignedAt).map(section=>section.id)).size,
     bosy: dashboardRows.filter(row=>row.hasBosy).length,
     mosy: dashboardRows.filter(row=>row.hasMosy).length,
     eosy: dashboardRows.filter(row=>row.hasEosy).length,
-  }),[dashboardRows,learners.length,classCatalog.sections]);
+    profileCounts: Object.fromEntries(READING_PROFILE_LABELS.map(label =>
+      [label, dashboardRows.filter(row => row.profile === label).length])),
+  }), [dashboardRows, allLearners.length, classCatalog.sections]);
 
   const filteredLearners =
     useMemo(() => {
@@ -3022,8 +3022,6 @@ export default function TeacherPage() {
         setAddLearnerOpen(false);
       } else if (logoutOpen && !loggingOut) {
         setLogoutOpen(false);
-      } else if (securityOpen) {
-        setSecurityOpen(false);
       } else if (sidebarOpen) {
         setSidebarOpen(false);
       } else if (bentoOpen) {
@@ -3058,7 +3056,6 @@ export default function TeacherPage() {
     savingLearner,
     scoresheetDirty,
     scoresheetSavePromptOpen,
-    securityOpen,
     sidebarOpen,
     storyImport,
     twoFactorSetupOpen,
@@ -3206,59 +3203,6 @@ export default function TeacherPage() {
     }
   };
 
-  const syncSecurityDropdownHeight = useCallback(() => {
-    const content = securityDropdownContentRef.current;
-    if (!content) return;
-
-    const panel = content.closest(".securityPrivacyPanel");
-    if (!panel) return;
-
-    const header = panel.querySelector(".securityDropdownHeader");
-    const headerHeight = header?.offsetHeight || 96;
-    const contentHeight = content.scrollHeight;
-
-    panel.style.setProperty(
-      "--security-dropdown-open-height",
-      `${headerHeight + contentHeight}px`
-    );
-  }, []);
-
-  const toggleSecurityDropdown = () => {
-    if (securityOpen) {
-      setSecurityOpen(false);
-      return;
-    }
-
-    syncSecurityDropdownHeight();
-    setSecurityOpen(true);
-    window.requestAnimationFrame(syncSecurityDropdownHeight);
-  };
-
-  useEffect(() => {
-    const content = securityDropdownContentRef.current;
-    if (!content) return undefined;
-
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => syncSecurityDropdownHeight())
-        : null;
-
-    resizeObserver?.observe(content);
-    syncSecurityDropdownHeight();
-
-    return () => resizeObserver?.disconnect();
-  }, [syncSecurityDropdownHeight]);
-
-  useEffect(() => {
-    if (!securityOpen) return undefined;
-
-    const frame = window.requestAnimationFrame(() => {
-      syncSecurityDropdownHeight();
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, [securityOpen, twoFactorCode, syncSecurityDropdownHeight]);
-
   const loadSecurityStatus = useCallback(async () => {
     try {
       const response = await fetch(
@@ -3272,17 +3216,14 @@ export default function TeacherPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to load security settings.");
       setSecurityStatus(data);
-      setSecurityEmail(data.email || "");
     } catch (error) {
       showToast(error.message || "Unable to load security settings.", "error");
     }
   }, [showToast]);
 
   useEffect(() => {
-    if (activeTab === "profile") {
-      loadSecurityStatus();
-    }
-  }, [activeTab, loadSecurityStatus]);
+    if (securityOpen) void loadSecurityStatus();
+  }, [securityOpen, loadSecurityStatus]);
 
   const beginTwoFactorSetup = async () => {
     setSecurityLoading(true);
@@ -12346,37 +12287,67 @@ export default function TeacherPage() {
         .rosterPeriodContent { display:grid; justify-items:center; gap:5px; text-align:center; overflow-wrap:anywhere; }
         .rosterPeriodContent .badge { max-width:100%; white-space:normal; line-height:1.35; }
         .rosterLearner .inlineActions { display:grid; grid-template-columns:repeat(2,minmax(0,auto)); gap:6px; margin:0; }
-        .bentoTile[data-tab="recommendations"] .bentoLabel { min-width:0; max-width:100%; overflow-wrap:anywhere; }
-        .bentoBlocks { grid-template-columns:repeat(4,minmax(0,1fr)); }
-        .bentoTile[data-tab="recommendations"],.bentoTile[data-tab="analytics"],.bentoTile[data-tab="activities"] { grid-column:span 2; }
-        @media(min-width:1025px) and (max-width:1359px) {
-          .bentoBlocks { grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2fr); }
-          .bentoTile[data-tab="recommendations"] { grid-column:auto; }
-          .bentoTile[data-tab="analytics"] { grid-column:span 2; }
-          .bentoTile[data-tab="activities"] { grid-column:auto; }
-          .bentoTile { padding:14px; }
-        }
-        @media(max-width:720px) {
-          .bentoBlocks { grid-template-columns:repeat(2,minmax(0,1fr)); }
-          .bentoTile[data-tab="analytics"],.bentoTile[data-tab="activities"] { grid-column:auto; }
-        }
+        .bentoTile .bentoLabel { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+        .bentoBlocks { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .bentoTile[data-tab="recommendations"] { grid-column:1/-1; }
         .bentoHome { display:flex; flex-direction:column; }
         .bentoHomeReveal { flex:1; min-height:0; height:auto; }
+        .teacherAnalyticsPreview { display:none; }
+        .teacherAnalyticsCompact { display:flex; align-items:center; justify-content:center; gap:8px; }
+        .teacherAnalyticsCompact svg { width:19px; height:19px; }
+        @media(min-width:1025px) {
+          .bentoGrid { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+          .bentoBlocks { grid-auto-rows:minmax(235px,1fr); }
+        }
+        @media(min-width:1180px) {
+          .bentoGrid { grid-template-columns:minmax(210px,.68fr) minmax(0,1.28fr) minmax(0,1.1fr); }
+          .bentoHome { grid-column:2; }
+          .teacherAnalyticsPreview {
+            display:flex; flex-direction:column; justify-content:space-between; gap:18px; grid-column:1; grid-row:1;
+            min-width:0; padding:20px; border:1px solid var(--crl-line); border-radius:20px; background:var(--crl-surface); color:var(--crl-text);
+          }
+          .teacherAnalyticsCompact, .teacherAnalyticsCompact.toolbarButton { display:none; }
+          .teacherAnalyticsPreview h2 { margin:0 0 8px; font-size:23px; }
+          .teacherAnalyticsPreview p { margin:0; color:var(--crl-muted); font-size:14px; line-height:1.5; }
+          .teacherAnalyticsPreview ul { display:grid; gap:14px; list-style:none; padding:0; margin:0; }
+          .teacherAnalyticsPreview li > div { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:14px; }
+          .teacherAnalyticsPreview meter { display:block; width:100%; height:14px; margin-top:3px; }
+          .teacherAnalyticsPreview meter::-webkit-meter-bar { background:var(--crl-surface-2); border:0; }
+          .teacherAnalyticsPreview meter::-webkit-meter-optimum-value { background:#4e7aad; }
+          .teacherAnalyticsPreview .toolbarButton { width:100%; }
+        }
+        .teacherLowEmerging {
+          grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px;
+          min-height:90px; padding:14px 16px; border:1px solid var(--crl-line); border-radius:14px; background:var(--crl-surface);
+        }
+        .teacherLowEmerging > div { display:grid; gap:3px; }
+        .teacherLowEmerging strong { color:var(--crl-red); font-size:30px; line-height:1; }
+        .teacherLowEmerging span { color:var(--crl-text); font-weight:800; }
+        .teacherLowEmerging small { color:var(--crl-muted); font-size:12px; }
+        .teacherLowEmerging button.toolbarButton { flex:none; min-height:44px; width:44px; padding:0; font-size:24px; }
         @media(max-width:720px) {
           .bentoHome .teacherOverviewProfile { margin:0 16px 12px; }
+          .bentoHome .teacherAnalyticsCompact { margin:6px 16px 14px; width:auto; }
         }
+        .conductWorkspaceTools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
+        .conductWorkspaceTools > button.toolbarButton { width:auto; margin:8px 16px; }
+        .teacherSecurityCard { padding:16px; }
+        .teacherSecurityCard .securityCardTitle { margin-top:0; }
+        .teacherSecurityForm label { margin-top:0; }
+        .teacherSecurityForm .securityCodeInput { width:100%; }
         .teacherOverviewProfile {
           position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px;
-          padding:14px; border:1px solid var(--crl-line); border-radius:14px; background:var(--crl-surface);
+          padding:clamp(14px,1.5vw,23px); border:1px solid var(--crl-line); border-radius:16px; background:var(--crl-surface);
         }
+        .teacherOverviewProfile > span:first-child { width:clamp(60px,6.5vw,98px); height:clamp(60px,6.5vw,98px); font-size:clamp(25px,3vw,42px); }
         .teacherOverviewIdentity { display:grid; gap:3px; overflow-wrap:anywhere; }
-        .teacherOverviewIdentity strong { color:var(--crl-text); font-size:clamp(16px,1.6vw,23px); }
-        .teacherOverviewIdentity span { color:var(--crl-muted); font-size:13px; }
+        .teacherOverviewIdentity strong { color:var(--crl-text); font-size:clamp(20px,2.15vw,33px); }
+        .teacherOverviewIdentity span { color:var(--crl-muted); font-size:clamp(14px,1.4vw,19px); }
         .teacherAccountTrigger,.teacherAccountActions button {
           min-height:44px; cursor:pointer; color:var(--crl-text); font:600 14px/1.25 Arial,sans-serif;
           border:1px solid transparent; border-radius:8px; background:transparent;
         }
-        .teacherAccountTrigger { width:44px; display:grid; place-items:center; }
+        .teacherAccountTrigger { width:48px; min-height:48px; display:grid; place-items:center; }
         .teacherAccountTrigger[aria-expanded="true"],.teacherAccountTrigger:hover,.teacherAccountActions button:hover { background:var(--crl-surface-2); }
         .teacherAccountActions {
           position:absolute; inset-inline-end:10px; top:calc(100% - 4px); z-index:10; min-width:180px; padding:5px;
@@ -12405,27 +12376,47 @@ export default function TeacherPage() {
           gap:16px; align-items:start; min-width:0;
         }
         .recommendationFilters { display:grid; gap:18px; min-width:0; padding:16px; }
-        .recommendationsHeader h2 { margin:0; font-size:21px; color:var(--crl-text); }
-        .recommendationFilters label { display:grid; min-width:0; gap:5px; font-size:13px; font-weight:700; color:var(--crl-text); }
+        .recommendationsHeader h2 { margin:0; font-size:24px; color:var(--crl-text); }
+        .recommendationFilters label { display:grid; min-width:0; gap:7px; font-size:16px; font-weight:700; color:var(--crl-text); }
         .recommendationFilters input {
           box-sizing:border-box; width:100%; min-width:0; min-height:46px; padding:10px 12px; border:1px solid var(--crl-line-strong);
-          border-radius:9px; background:var(--crl-surface); color:var(--crl-text); font:400 16px/1.35 Arial,sans-serif;
+          border-radius:9px; background:var(--crl-surface); color:var(--crl-text); font:400 17px/1.35 Arial,sans-serif;
         }
         .recommendationFilters input:focus-visible { outline:2px solid #568cd1; outline-offset:1px; }
         .recommendationsPanel { min-width:0; }
         .recommendationsHeader { flex-wrap:wrap; justify-content:space-between; gap:8px 16px; }
-        .recommendationsHeader p { margin:2px 0 0; color:var(--crl-muted); font-size:13px; }
+        .recommendationsHeader p { margin:2px 0 0; color:var(--crl-muted); font-size:16px; }
         .recommendationsHeader .toolbarButton { width:auto; min-height:44px; }
-        .recommendationsCount,.recommendationsEmpty { margin:12px 16px; font-size:14px; color:var(--crl-muted); }
+        .recommendationsCount,.recommendationsEmpty { margin:14px 16px; font-size:17px; color:var(--crl-muted); }
         .recommendationsList { display:grid; gap:10px; list-style:none; margin:0; padding:0 16px 16px; }
         .recommendationCard { min-width:0; border:1px solid var(--crl-line); border-radius:12px; overflow:hidden; }
-        .recommendationCardHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; background:var(--crl-surface-2); }
-        .recommendationCardHeader > div { min-width:0; color:var(--crl-text); overflow-wrap:anywhere; }
-        .recommendationCardHeader p { margin:3px 0; font-size:13px; color:var(--crl-muted); }
-        .recommendationCardHeader .badge { white-space:normal; }
+        .recommendationCardHeader { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 18px; background:var(--crl-surface-2); }
+        .recommendationCardHeader > div { display:grid; justify-items:start; gap:7px; min-width:0; color:var(--crl-text); overflow-wrap:anywhere; }
+        .recommendationCardHeader strong { font-size:19px; }
+        .recommendationCardHeader p { margin:0; font-size:16px; color:var(--crl-muted); }
+        .recommendationCardHeader .badge { white-space:normal; font-size:15px; }
         .recommendationCardNote,.recommendationCardInterventions {
-          margin:0; padding:8px 14px; font-size:14px; color:var(--crl-text); white-space:pre-wrap; overflow-wrap:anywhere;
+          margin:0; padding:8px 18px; font-size:17px; color:var(--crl-text); white-space:pre-wrap; overflow-wrap:anywhere;
         }
+        .recommendationsHeader .toolbarButton,.recommendationCardHeader .toolbarButton { font-size:16px; }
+        .recommendationDrawer { background:var(--crl-surface-2); }
+        .recommendationDrawer[open] { background:var(--crl-surface); }
+        .recommendationDrawer summary {
+          position:relative; display:flex; justify-content:center; align-items:center; min-height:44px;
+          padding:0 16px; list-style:none; cursor:pointer; color:var(--crl-text);
+        }
+        .recommendationDrawer summary::-webkit-details-marker { display:none; }
+        .recommendationDrawer summary::before {
+          content:""; position:absolute; inset-inline:16px; height:1px; background:var(--crl-line-strong);
+        }
+        .recommendationDrawer summary span {
+          position:relative; display:grid; place-items:center; width:28px; height:28px; border:1px solid var(--crl-line-strong);
+          border-radius:50%; background:var(--crl-surface-2);
+        }
+        .recommendationDrawer[open] summary span { background:var(--crl-surface); }
+        .recommendationDrawer[open] summary svg { transform:rotate(180deg); }
+        .recommendationDrawer summary:focus-visible { outline:2px solid #568cd1; outline-offset:-3px; }
+        .recommendationDrawerBody { padding-bottom:10px; }
         .recommendationCardInterventions { font-weight:700; }
         .recommendationCardInterventions + .recommendationCardNote { padding-top:0; }
         .recommendationCardHeader .toolbarButton { flex:none; width:auto; min-height:44px; }
@@ -12531,7 +12522,7 @@ export default function TeacherPage() {
 `}</style>
 
 
-      <main className={`teacherShell ${bentoOpen ? "isExpanded" : "isBento"}${bentoOpen && activeTab === "conduct" && selectedClass ? " hasConductRoster" : ""}`} inert={startingAssessment || offlineAssessment || assessmentStartConfirmation || profileEditOpen || reportsView !== null ? true : undefined}>
+      <main className={`teacherShell ${bentoOpen ? "isExpanded" : "isBento"}${bentoOpen && activeTab === "conduct" && selectedClass ? " hasConductRoster" : ""}`} inert={startingAssessment || offlineAssessment || assessmentStartConfirmation || profileEditOpen || securityOpen || reportsView !== null ? true : undefined}>
         {!bentoOpen && (
           <section className="bentoMenu" aria-label="Main menu">
             <header className="bentoHead">
@@ -12586,6 +12577,7 @@ export default function TeacherPage() {
 
             <div className="bentoGrid">
               {!learnersLoaded?<DashboardSkeleton label="Loading teacher dashboard…" variant="teacher-home"/>:<>
+              <TeacherAnalyticsPreview counts={stats.profileCounts} onOpen={() => openBento("analytics")}/>
               <section
                 className={`bentoHome ${
                   homeExpanded ? "isOpen" : "isCollapsed"
@@ -12606,21 +12598,32 @@ export default function TeacherPage() {
                 </button>
 
                 <TeacherOverviewProfile user={user} onEdit={openProfileEditor}
-                  onSecurity={() => openBento("profile")} onReports={() => openBento("reports")}/>
+                  onSecurity={() => setSecurityOpen(true)} onReports={() => openBento("reports")}/>
 
                 <div className="bentoHomeReveal" id="teacher-overview-body">
                 <div className="bentoHomeBody">
                 <div className="statsGrid homeStatsGrid">
                   {[['sectionsAssigned','Sections Assigned','blue'],['total','Total Learners','blue'],['bosy','BoSY Completed','green'],['mosy','MoSY Completed','orange'],['eosy','EoSY Completed','blue']].map(([key,label,color])=><div className={`statCard${key==='eosy'?' statCardWide':''}`} key={key}><div className={`statNumber ${color}`}>{stats[key]}</div><div className="statLabel">{label}</div></div>)}
+                  <div className="teacherLowEmerging">
+                    <div>
+                      <strong>{stats.profileCounts["Low Emerging Reader"]}</strong>
+                      <span>Low Emerging Readers</span>
+                      <small>Latest completed assessments</small>
+                    </div>
+                    <button type="button" className="toolbarButton" aria-label="Open recommendations for Low Emerging Readers" onClick={() => openBento("recommendations")}>→</button>
+                  </div>
                 </div>
                 </div>
                 </div>
+                <button type="button" className="toolbarButton teacherAnalyticsCompact" onClick={() => openBento("analytics")}>
+                  <TeacherMenuIcon name="analytics"/> View analytics
+                </button>
               </section>
 
               <div className="bentoBlocks">
               {TABS.filter(
                 (tab) =>
-                  tab.id !== "dashboard"
+                  ["conduct", "records", "recommendations"].includes(tab.id)
               ).map(
                 (tab) => (
                   <button
@@ -12675,7 +12678,7 @@ export default function TeacherPage() {
             </button>
 
             <div className="topbarTitle" data-tab={activeTab}>
-              {activeTab === "profile" ? "Security & Privacy" : (TABS.find(
+              {(TABS.find(
                 (tab) =>
                   tab.id === activeTab
               ) || {}).label || "CRL-App"}
@@ -12768,7 +12771,10 @@ export default function TeacherPage() {
                       </button>
                     </div>
 
-                    <TeacherOfflineSettings offline={isOffline} />
+                    <div className="conductWorkspaceTools">
+                      <TeacherOfflineSettings offline={isOffline} />
+                      <button type="button" className="toolbarButton" onClick={() => openBento("activities")}>Assessment Contents</button>
+                    </div>
 
                     {learnersLoaded && (
                     <div className="toolbar conductFilters">
@@ -13141,105 +13147,7 @@ export default function TeacherPage() {
                 </>
               )}
 
-              {activeTab ===
-                "profile" && (
-                <>
-                  <div className={
-                    "panel profileMainPanel securityPrivacyPanel " +
-                    (securityOpen ? "securityPrivacyPanelOpen" : "securityPrivacyPanelClosed")
-                  }>
-                    <button
-                      type="button"
-                      className="securityDropdownHeader"
-                      aria-expanded={securityOpen}
-                      onClick={toggleSecurityDropdown}
-                    >
-                      <span className="securityDropdownIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4.75" y="10.5" width="14.5" height="9.25" rx="2.5" /><path d="M8.25 10.5V7.75a3.75 3.75 0 0 1 7.5 0v2.75" /></svg></span>
-                      <span className="securityDropdownTitleWrap">
-                        <span className="securityDropdownTitle">Security &amp; Privacy</span>
-                        <span className="securityDropdownSubtitle">
-                          Manage two-factor authentication and account security.
-                        </span>
-                      </span>
-                      <span className="securityStatusPill securityDropdownStatus">
-                        {securityStatus.two_factor_enabled ? "2FA Enabled" : "2FA Not Enabled"}
-                      </span>
-                      <span className={"securityDropdownChevron " + (securityOpen ? "open" : "")}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
-                    </button>
 
-                    <div
-                      ref={securityDropdownContentRef}
-                      className="securityDropdownContent"
-                      aria-hidden={!securityOpen}
-                    >
-                      <div className="securityDropdownInner">
-                        <div className="securityGrid">
-                          <div className="securityCard">
-                            <div className="securityCardIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="4.75" y="10.5" width="14.5" height="9.25" rx="2.5" /><path d="M8.25 10.5V7.75a3.75 3.75 0 0 1 7.5 0v2.75" /></svg></div>
-                            <div className="securityCardBody">
-                              <div className="securityCardTitle">Two-Factor Authentication</div>
-                              <div className="securityCardText">
-                                {securityStatus.two_factor_enabled
-                                  ? "Your account requires an authenticator code after password sign-in."
-                                  : "Add another layer of protection using a TOTP authenticator app."}
-                              </div>
-                              <div className="securityCardHint">
-                                Compatible with Google Authenticator, Duo Mobile, Microsoft Authenticator, and other standard TOTP apps.
-                              </div>
-                              <div className="securityActionRow">
-                                {!securityStatus.two_factor_enabled ? (
-                                  <button
-                                    type="button"
-                                    className="toolbarButton primaryBlueButton securityAction"
-                                    disabled={securityLoading}
-                                    onClick={beginTwoFactorSetup}
-                                  >
-                                    {securityLoading ? "Preparing..." : "Set Up 2FA"}
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    className="dangerButton securityAction"
-                                    disabled={securityLoading}
-                                    onClick={() => {
-                                      if (twoFactorCode.trim().length !== 6) {
-                                        showToast(
-                                          "Enter your current 6-digit authenticator code to disable 2FA.",
-                                          "error"
-                                        );
-                                        return;
-                                      }
-
-                                      disableTwoFactor();
-                                    }}
-                                  >
-                                    Disable 2FA
-                                  </button>
-                                )}
-
-                                {securityStatus.two_factor_enabled && (
-                                  <input
-                                    className="formInput securityCodeInput"
-                                    inputMode="numeric"
-                                    maxLength={6}
-                                    value={twoFactorCode}
-                                    onChange={(event) =>
-                                      setTwoFactorCode(
-                                        event.target.value.replace(/\D/g, "").slice(0, 6)
-                                      )
-                                    }
-                                    placeholder="6-digit code"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
             </div>
           </div>
         </section>
@@ -13279,7 +13187,44 @@ export default function TeacherPage() {
           </ClassDialog>
         )}
 
-        {twoFactorSetupOpen && twoFactorSetup && !twoFactorSetup.disable && (
+        {securityOpen && !twoFactorSetupOpen && (
+          <ClassDialog title="Security & Privacy" showClose busy={securityLoading} onClose={() => {
+            setSecurityOpen(false);
+            setTwoFactorCode("");
+          }}>
+            <section className="securityCard teacherSecurityCard" aria-labelledby="teacher-two-factor-title">
+              <div className="securityCardBody">
+                <h3 id="teacher-two-factor-title" className="securityCardTitle">Two-Factor Authentication</h3>
+                <span className={`securityMiniStatus ${securityStatus.two_factor_enabled ? "verified" : "pending"}`}>
+                  {securityStatus.two_factor_enabled ? "Enabled" : "Not enabled"}
+                </span>
+                <p className="securityCardText">
+                  {securityStatus.two_factor_enabled
+                    ? "Your account asks for an authenticator code after password sign-in."
+                    : "Protect your account with a code from an authenticator app."}
+                </p>
+                <div className="securityActionRow">
+                  {securityStatus.two_factor_enabled ? (
+                    <form className="teacherSecurityForm" onSubmit={event => { event.preventDefault(); void disableTwoFactor(); }}>
+                      <label>Current authenticator code
+                        <input className="formInput securityCodeInput" inputMode="numeric" autoComplete="one-time-code"
+                          maxLength={6} value={twoFactorCode} onChange={event => setTwoFactorCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                          placeholder="6-digit code"/>
+                      </label>
+                      <button type="submit" className="dangerButton securityAction" disabled={securityLoading || twoFactorCode.length !== 6}>Disable 2FA</button>
+                    </form>
+                  ) : (
+                    <button type="button" className="toolbarButton primaryBlueButton securityAction" disabled={securityLoading} onClick={beginTwoFactorSetup}>
+                      {securityLoading ? "Preparing…" : "Set Up 2FA"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          </ClassDialog>
+        )}
+
+        {twoFactorSetupOpen && twoFactorSetup && !twoFactorSetup.disable && createPortal(
           <div
             className="modalOverlay twoFactorOverlayBackdrop"
             onMouseDown={(event) => {
@@ -13408,7 +13353,8 @@ export default function TeacherPage() {
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {addLearnerOpen && (

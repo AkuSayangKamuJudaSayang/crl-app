@@ -218,9 +218,11 @@ export default function LearnerRecommendationEditor({ name, period, profile, val
             <label htmlFor={`${titleId}-text`}>Recommendation</label>
             <textarea id={`${titleId}-text`} rows={4} maxLength={RECOMMENDATION_LIMIT} placeholder="Write a recommendation…" value={draft} disabled={saving}
               onChange={event => { setDraft(event.target.value); setError(""); }}/>
-            <button type="button" className={styles.generate} onClick={generate} disabled={saving || !chosen.length}>Generate recommendation</button>
+            <div className={styles.recommendationTools}>
+              <p className={styles.guidance}>See the <a href={READING_GUIDANCE_URL} target="_blank" rel="noreferrer">DepEd reading guidance</a><br/> for more information.</p>
+              <button type="button" className={styles.generate} onClick={generate} disabled={saving || !chosen.length}>Generate recommendation</button>
+            </div>
           </div>
-          <p className={styles.guidance}>See the <a href={READING_GUIDANCE_URL} target="_blank" rel="noreferrer">DepEd reading guidance</a> for more information.</p>
           {!confirming && error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.actions}>
             <button type="button" onClick={requestClose} disabled={saving}>Cancel</button>

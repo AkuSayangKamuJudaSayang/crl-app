@@ -5,6 +5,20 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Teacher dashboard and recommendation drawers — CRL-2026-11-29.4
+
+The Overview and Analytics preview use the full roster and the latest completed
+profile for each enrollment. The Low Emerging Reader shortcut opens the existing
+school year and section selection in Recommendations and Interventions. The
+desktop preview has a compact replacement on narrower screens. Assessment
+Contents remains available from Conduct Assessment. Existing security actions
+open in the account overlay.
+
+Learner cards keep recommendation text and intervention selections in a native
+disclosure independent of the Edit overlay. Save compares the trimmed text and
+confirmed intervention set with their original values. Export and offline
+replay still use the saved period record.
+
 ## Teacher overview and intervention dropdown — CRL-2026-11-29.3
 
 The signed-in profile anchors the teacher overview. The account menu opens

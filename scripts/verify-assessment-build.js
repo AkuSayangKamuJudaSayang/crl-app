@@ -934,7 +934,7 @@ if (!/if \(existingSession\?\.signedOut\) return;/.test(teacherPreloadSource)) {
   );
 }
 if (
-  !/crla-pwa-v135/.test(serviceWorkerSource) ||
+  !/crla-pwa-v136/.test(serviceWorkerSource) ||
   !/event\.waitUntil\(warmAppShell\(\)\)/.test(serviceWorkerSource) ||
   !/await cacheDocumentDependencies\(response\)/.test(serviceWorkerSource) ||
   !/url\.pathname\.startsWith\("\/_next\/static\/"\)/.test(serviceWorkerSource)
@@ -2042,7 +2042,7 @@ if (
 const analyticsBlock = sourceBlock(
   teacherPageSource,
   '{activeTab ===\n                "analytics"',
-  '{activeTab ===\n                "profile"'
+  '{recordsPrintScope&&'
 );
 
 if (

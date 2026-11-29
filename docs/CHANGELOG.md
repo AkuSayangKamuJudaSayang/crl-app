@@ -1,5 +1,35 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.4 — Teacher dashboard and recommendation drawers
+
+Date: 29 November 2026, Asia/Manila.
+
+Recommendations start collapsed on learner cards. The Edit button opens
+the existing editor. LRN and sex use separate, larger lines. The DepEd link
+and Generate recommendation share a responsive row. Save is enabled only
+when recommendation text or confirmed intervention selections change.
+
+The wider teacher Overview enlarges the profile and adds a Low Emerging
+Readers count and shortcut. Desktop Analytics shows the profile distribution
+from each enrollment's latest completed result, with a link to full Analytics.
+Smaller screens use a compact Analytics button. Both summaries use the full
+roster. The three main tiles are Conduct Assessment, Assessment Records and
+Recommendations and Interventions. Assessment Contents remains accessible
+from Conduct Assessment. Security & Privacy opens directly from the account
+menu, including the existing 2FA setup and disable controls.
+
+Updated teacher page, analytics preview, recommendation components, overview
+loader, regression checks and PWA shell v136. No database migration required.
+The presentation can be rolled back without a data conversion. Release target
+is GitHub main and Railway production.
+
+Clean npm install, zero-finding dependency audit, the full regression suite,
+and optimized build passed. Browser checks covered the dashboard at nine
+widths in both themes and the signed-in flows with synthetic records at 320,
+390, 800 and 1440 px. Checks included latest completed counts, collapsed
+recommendations, dirty Save states, assessment content access and simulated
+2FA setup and disable from Security & Privacy.
+
 ## CRL-2026-11-29.3 — Teacher overview and intervention dropdown
 
 Date: 29 November 2026, Asia/Manila.

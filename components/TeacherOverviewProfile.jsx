@@ -42,7 +42,7 @@ export default function TeacherOverviewProfile({ user, onEdit, onSecurity, onRep
     <div className="teacherOverviewProfile" ref={account} onBlur={event => {
       if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }}>
-      <TeacherAvatar name={name} photo={user?.profile_photo}/>
+      <TeacherAvatar name={name} photo={user?.profile_photo} large/>
       <div className="teacherOverviewIdentity">
         <strong>{name}</strong>
         {user?.username && <span>@{user.username}</span>}
