@@ -1,5 +1,19 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-30.2 — Align the transferee migration version
+
+Date: 30 November 2026, Asia/Manila.
+
+Aligned the transferee SQL filename and lock timeout with the migration
+already applied to Supabase. This follow-up changes migration tracking
+and these notes. No database action or app rollback is needed. The
+production migration version is 20261129171508.
+
+The preceding release also passed the synthetic teacher browser flow
+from acceptance through Conduct Assessment and Assessment Records. Both
+result overlays opened on Summary and the Add Learner draft survived
+the round trip through the transferee inbox.
+
 ## CRL-2026-11-30.1 — Incoming transferee assignments
 
 Date: 30 November 2026, Asia/Manila.

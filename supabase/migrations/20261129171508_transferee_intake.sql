@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '4s';
 -- Pending transfers are restricted to the authenticated school and class.
 CREATE TABLE public.transferees (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
