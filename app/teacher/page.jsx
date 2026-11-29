@@ -12300,7 +12300,7 @@ export default function TeacherPage() {
           .bentoBlocks { grid-auto-rows:minmax(235px,1fr); }
         }
         @media(min-width:1180px) {
-          .bentoGrid { grid-template-columns:minmax(0,1.22fr) minmax(246px,.77fr) minmax(0,1.1fr); }
+          .bentoGrid { grid-template-columns:minmax(0,1.15fr) minmax(246px,.84fr) minmax(0,1.1fr); }
           .teacherAnalyticsPreview {
             display:flex; flex-direction:column; justify-content:space-between; gap:20px; grid-column:2; grid-row:1;
             min-width:0; padding:20px; border:1px solid var(--crl-line); border-radius:20px; background:var(--crl-surface); color:var(--crl-text);
@@ -12329,19 +12329,24 @@ export default function TeacherPage() {
           .teacherAnalyticsPreview .toolbarButton { width:100%; min-height:44px; font-size:16px; }
         }
         .teacherLowEmerging {
-          grid-column:1/-1; display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:8px;
+          grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; gap:8px;
           min-height:90px; padding:14px 16px; border:1px solid var(--crl-line); border-radius:14px; background:var(--crl-surface);
         }
-        .teacherLowEmerging > div { grid-column:2; display:grid; gap:4px; justify-items:center; text-align:center; }
-        .teacherLowEmerging strong { color:var(--crl-red); font-size:30px; line-height:1; }
+        .teacherLowEmerging > div { justify-self:start; display:grid; gap:4px; text-align:left; }
+        .teacherLowEmerging strong { justify-self:center; color:var(--crl-red); font-size:30px; line-height:1; }
         .teacherLowEmerging span { color:var(--crl-text); font-weight:800; }
         .teacherLowEmerging small { color:var(--crl-muted); font-size:12px; }
-        .teacherLowEmerging button.toolbarButton { grid-column:3; min-height:44px; width:44px; padding:0; font-size:24px; }
+        .teacherLowEmerging button.toolbarButton { grid-column:2; min-height:44px; width:44px; padding:0; font-size:24px; }
         html[data-crl-theme] .toolbarButton.teacherDashboardPrimary {
           background:#28578b!important; border-color:#28578b!important; color:#fff!important;
+          transform:none; transition:background-color 160ms ease, border-color 160ms ease;
         }
         html[data-crl-theme] .toolbarButton.teacherDashboardPrimary:hover {
-          background:#214974!important; border-color:#214974!important; color:#fff!important;
+          background:#376ca3!important; border-color:#376ca3!important; color:#fff!important;
+        }
+        html[data-crl-theme] .toolbarButton.teacherDashboardPrimary:active { transform:none; }
+        @media(prefers-reduced-motion:reduce) {
+          html[data-crl-theme] .toolbarButton.teacherDashboardPrimary { transition:none; }
         }
         html[data-crl-theme] .toolbarButton.teacherDashboardPrimary:focus-visible { outline:2px solid #568cd1; outline-offset:2px; }
         @media(max-width:720px) {
@@ -12633,8 +12638,8 @@ export default function TeacherPage() {
                 </div>
                 </div>
                 </div>
-                <button type="button" className="toolbarButton primaryBlueButton teacherDashboardPrimary teacherAnalyticsCompact" onClick={() => openBento("analytics")}>
-                  <TeacherMenuIcon name="analytics"/> View analytics
+                <button type="button" className="toolbarButton primaryBlueButton teacherDashboardPrimary teacherAnalyticsCompact" aria-label="View Full Analytics" onClick={() => openBento("analytics")}>
+                  <TeacherMenuIcon name="analytics"/> View Full
                 </button>
               </section>
 

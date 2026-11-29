@@ -42,8 +42,8 @@ export default function TeacherAnalyticsPreview({ learners, results, periods, on
           ))}
         </ul>
       </div>
-      <button type="button" className="toolbarButton primaryBlueButton teacherDashboardPrimary" onClick={onOpen}>
-        View analytics <span aria-hidden="true">→</span>
+      <button type="button" className="toolbarButton primaryBlueButton teacherDashboardPrimary" aria-label="View Full Analytics" onClick={onOpen}>
+        View Full <span aria-hidden="true">→</span>
       </button>
     </section>
   );

@@ -69,7 +69,7 @@
   .teacherHome .menu{grid-auto-rows:minmax(235px,1fr)}
 }
 @media(min-width:1180px){
-  .teacherHome{grid-template-columns:minmax(0,1.22fr) minmax(246px,.77fr) minmax(0,1.1fr)}
+  .teacherHome{grid-template-columns:minmax(0,1.15fr) minmax(246px,.84fr) minmax(0,1.1fr)}
   .analyticsPreview{display:grid;align-content:start;gap:12px;padding:20px;border:1px solid var(--crl-line);border-radius:20px;background:var(--crl-surface)}
   .analyticsPreview [data-skeleton-part=list]>div{min-height:50px}
 }

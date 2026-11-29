@@ -1,5 +1,21 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.6 — Teacher dashboard alignment
+
+Date: 29 November 2026, Asia/Manila.
+
+The Low Emerging Readers card left-aligns its labels and centers the count
+over the text group. Desktop Analytics gets a slightly wider column with
+a matching loading layout. The Analytics shortcut reads View Full. Both
+blue shortcuts lighten smoothly on hover without shifting position.
+
+Updated the teacher dashboard, analytics preview, loading styles, regression
+checks and PWA shell v138. No database migration. The presentation can be
+rolled back without changing records. Clean install, zero-finding dependency
+audit, regression suite, and production build passed. Browser checks verified
+the main menu at nine widths in both themes and confirmed alignment, hover
+and navigation in the built dashboard at 320, 800 and 1440 px.
+
 ## CRL-2026-11-29.5 — Analytics timeline preview and recommendation details
 
 Date: 29 November 2026, Asia/Manila.
