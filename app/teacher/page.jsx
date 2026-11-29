@@ -1,5 +1,6 @@
 "use client";
 import {withLearnerDeletionRetry} from "../../lib/learnerDeletionRetry.mjs";
+import TeacherOverviewProfile from '../../components/TeacherOverviewProfile';
 import TeacherLiveTimelines from '../../components/TeacherLiveTimelines';
 import Select from '../../components/Select';
 import AuthenticatorQr from '../../components/AuthenticatorQr';
@@ -95,20 +96,12 @@ const TABS = [
     label: "Recommendations and Interventions",
   },
   {
-    id: "activities",
-    label: "Assessment Contents",
-  },
-  {
     id: "analytics",
     label: "Analytics",
   },
   {
-    id: "profile",
-    label: "Profile",
-  },
-  {
-    id: "reports",
-    label: "Report and Feedback",
+    id: "activities",
+    label: "Assessment Contents",
   },
 ];
 
@@ -1050,6 +1043,8 @@ export default function TeacherPage() {
     setActivityValidation,
   ] = useState(null);
 
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [
     profileEditOpen,
     setProfileEditOpen,
@@ -3168,65 +3163,48 @@ export default function TeacherPage() {
     }, 400);
   };
 
-  const saveProfile =
-    async () => {
-      try {
-        if(!/^[a-zA-Z0-9_.-]{3,50}$/.test(String(profileForm.username||'').trim()))throw Error('Use 3–50 letters, numbers, periods, underscores or hyphens for your username.');
-        const registrationName=getRegistrationName(profileForm);if(registrationName.error||!registrationName.fullName)throw Error(registrationName.error||'Enter your name.');
-        const result =
-          await fetch(
-            "/api/auth?action=update_user",
-            {
-              method:
-                "POST",
-              credentials:
-                "include",
-              cache:
-                "no-store",
-              headers: {
-                "Content-Type":
-                  "application/json",
-                Accept:
-                  "application/json",
-              },
-              body: JSON.stringify({
-                ...profileForm,
-                full_name:registrationName.fullName,
-              }),
-            }
-          );
+  const openProfileEditor = () => {
+    setProfileForm({
+      username: user?.username || "",
+      last_name: user?.last_name || "",
+      first_name: user?.first_name || "",
+      middle_name: user?.middle_name || "",
+      suffix: user?.suffix || "",
+    });
+    setProfileError("");
+    setProfileEditOpen(true);
+  };
 
-        const data =
-          await result.json();
-
-        if (!result.ok) {
-          throw new Error(
-            data.error ||
-              "Unable to update your profile."
-          );
-        }
-
-        setUser(
-          data.user
-        );
-
-        setProfileEditOpen(
-          false
-        );
-
-        showToast(
-          "Profile updated successfully."
-        );
-
-        setSecurityEmail(user?.email || securityEmail);
-      } catch (error) {
-        showToast(
-          error.message ||
-            "Unable to update your profile.",
-          "error"
-        );
+  const saveProfile = async event => {
+    event.preventDefault();
+    if (savingProfile) return;
+    setProfileError("");
+    setSavingProfile(true);
+    try {
+      const username = profileForm.username.trim();
+      if (!/^[a-zA-Z0-9_.-]{3,50}$/.test(username)) {
+        throw new Error("Use 3–50 letters, numbers, periods, underscores or hyphens for your username.");
       }
-    };
+      const registrationName = getRegistrationName(profileForm);
+      if (registrationName.error || !registrationName.fullName) throw new Error(registrationName.error || "Enter your name.");
+      const result = await fetch("/api/auth?action=update_user", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ...profileForm, username, full_name: registrationName.fullName }),
+      });
+      const data = await result.json();
+      if (!result.ok || !data.user) throw new Error(data.error || "Unable to update your profile.");
+      setUser(current => ({ ...current, ...data.user, profile_photo: current.profile_photo }));
+      setProfileEditOpen(false);
+      showToast("Profile updated successfully.");
+    } catch (error) {
+      setProfileError(error.message || "Unable to update your profile.");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const syncSecurityDropdownHeight = useCallback(() => {
     const content = securityDropdownContentRef.current;
@@ -12369,23 +12347,65 @@ export default function TeacherPage() {
         .rosterPeriodContent .badge { max-width:100%; white-space:normal; line-height:1.35; }
         .rosterLearner .inlineActions { display:grid; grid-template-columns:repeat(2,minmax(0,auto)); gap:6px; margin:0; }
         .bentoTile[data-tab="recommendations"] .bentoLabel { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+        .bentoBlocks { grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .bentoTile[data-tab="recommendations"],.bentoTile[data-tab="analytics"],.bentoTile[data-tab="activities"] { grid-column:span 2; }
         @media(min-width:1025px) and (max-width:1359px) {
-          .bentoBlocks { grid-template-columns:repeat(2,minmax(0,1fr)) minmax(226px,1.2fr); }
+          .bentoBlocks { grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2fr); }
+          .bentoTile[data-tab="recommendations"] { grid-column:auto; }
+          .bentoTile[data-tab="analytics"] { grid-column:span 2; }
+          .bentoTile[data-tab="activities"] { grid-column:auto; }
+          .bentoTile { padding:14px; }
         }
-        @media(min-width:1360px) {
-          .bentoBlocks { grid-template-columns:repeat(2,minmax(0,1fr)) minmax(214px,1.27fr) minmax(0,1fr); }
-          .bentoTile { padding:18px; }
+        @media(max-width:720px) {
+          .bentoBlocks { grid-template-columns:repeat(2,minmax(0,1fr)); }
+          .bentoTile[data-tab="analytics"],.bentoTile[data-tab="activities"] { grid-column:auto; }
         }
-        @media(max-width:420px) {
-          .bentoTile[data-tab="recommendations"] { grid-column:1 / -1; }
+        .bentoHome { display:flex; flex-direction:column; }
+        .bentoHomeReveal { flex:1; min-height:0; height:auto; }
+        @media(max-width:720px) {
+          .bentoHome .teacherOverviewProfile { margin:0 16px 12px; }
         }
+        .teacherOverviewProfile {
+          position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px;
+          padding:14px; border:1px solid var(--crl-line); border-radius:14px; background:var(--crl-surface);
+        }
+        .teacherOverviewIdentity { display:grid; gap:3px; overflow-wrap:anywhere; }
+        .teacherOverviewIdentity strong { color:var(--crl-text); font-size:clamp(16px,1.6vw,23px); }
+        .teacherOverviewIdentity span { color:var(--crl-muted); font-size:13px; }
+        .teacherAccountTrigger,.teacherAccountActions button {
+          min-height:44px; cursor:pointer; color:var(--crl-text); font:600 14px/1.25 Arial,sans-serif;
+          border:1px solid transparent; border-radius:8px; background:transparent;
+        }
+        .teacherAccountTrigger { width:44px; display:grid; place-items:center; }
+        .teacherAccountTrigger[aria-expanded="true"],.teacherAccountTrigger:hover,.teacherAccountActions button:hover { background:var(--crl-surface-2); }
+        .teacherAccountActions {
+          position:absolute; inset-inline-end:10px; top:calc(100% - 4px); z-index:10; min-width:180px; padding:5px;
+          border:1px solid var(--crl-line-strong); border-radius:11px; background:var(--crl-surface); box-shadow:0 8px 20px #1227442b;
+        }
+        .teacherAccountActions button { display:block; width:100%; padding:8px 10px; text-align:left; }
+        .teacherProfilePicture,.teacherProfilePicture > div { display:flex; flex-direction:column; align-items:center; gap:6px; }
+        .teacherProfilePicture { margin-bottom:12px; font-size:14px; color:var(--crl-muted); }
+        .teacherProfilePicture button[aria-label="Edit profile picture"] > span:last-child {
+          opacity:1; inset:auto 1px 1px auto; width:27px; height:27px; background:#244e7e;
+        }
+        .teacherProfileForm { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:13px; }
+        .teacherProfileForm label { display:grid; gap:6px; margin:0; font-size:14px; font-weight:600; }
+        .teacherProfileForm input {
+          box-sizing:border-box; min-height:44px; width:100%; padding:9px 11px; border:1px solid var(--crl-line-strong);
+          border-radius:9px; background:var(--crl-surface); color:var(--crl-text); font:16px/1.3 Arial,sans-serif;
+        }
+        .teacherProfileUsername,.teacherProfileActions,.teacherProfileError { grid-column:1/-1; }
+        .teacherProfileActions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; padding-top:8px; }
+        .teacherProfileActions button { width:auto; min-height:44px; }
+        .teacherProfileError { margin:0; color:var(--crl-red); }
+        @media(max-width:400px) { .teacherProfileForm { grid-template-columns:minmax(0,1fr); } }
         .topbarTitle[data-tab="recommendations"] { overflow-wrap:anywhere; white-space:normal; }
         .recommendationsWorkspace {
-          display:grid; grid-template-columns:minmax(236px, 284px) minmax(0,1fr);
+          display:grid; grid-template-columns:minmax(254px, 310px) minmax(0,1fr);
           gap:16px; align-items:start; min-width:0;
         }
-        .recommendationFilters { display:grid; gap:13px; min-width:0; padding:16px; }
-        .recommendationFilters h2,.recommendationsHeader h2 { margin:0; font-size:21px; color:var(--crl-text); }
+        .recommendationFilters { display:grid; gap:18px; min-width:0; padding:16px; }
+        .recommendationsHeader h2 { margin:0; font-size:21px; color:var(--crl-text); }
         .recommendationFilters label { display:grid; min-width:0; gap:5px; font-size:13px; font-weight:700; color:var(--crl-text); }
         .recommendationFilters input {
           box-sizing:border-box; width:100%; min-width:0; min-height:46px; padding:10px 12px; border:1px solid var(--crl-line-strong);
@@ -12412,7 +12432,7 @@ export default function TeacherPage() {
         @media(max-width:700px) {
           .recommendationsWorkspace { grid-template-columns:minmax(0,1fr); gap:12px; }
           .recommendationFilters { grid-template-columns:repeat(2,minmax(0,1fr)); }
-          .recommendationFilters h2,.recommendationFilters label:first-of-type { grid-column:1/-1; }
+          .recommendationFilters label:first-of-type { grid-column:1/-1; }
         }
         @media(max-width:490px) {
           .recommendationFilters { grid-template-columns:minmax(0,1fr); }
@@ -12511,7 +12531,7 @@ export default function TeacherPage() {
 `}</style>
 
 
-      <main className={`teacherShell ${bentoOpen ? "isExpanded" : "isBento"}${bentoOpen && activeTab === "conduct" && selectedClass ? " hasConductRoster" : ""}`} inert={startingAssessment || offlineAssessment || assessmentStartConfirmation || reportsView !== null ? true : undefined}>
+      <main className={`teacherShell ${bentoOpen ? "isExpanded" : "isBento"}${bentoOpen && activeTab === "conduct" && selectedClass ? " hasConductRoster" : ""}`} inert={startingAssessment || offlineAssessment || assessmentStartConfirmation || profileEditOpen || reportsView !== null ? true : undefined}>
         {!bentoOpen && (
           <section className="bentoMenu" aria-label="Main menu">
             <header className="bentoHead">
@@ -12585,9 +12605,11 @@ export default function TeacherPage() {
                   </svg>
                 </button>
 
+                <TeacherOverviewProfile user={user} onEdit={openProfileEditor}
+                  onSecurity={() => openBento("profile")} onReports={() => openBento("reports")}/>
+
                 <div className="bentoHomeReveal" id="teacher-overview-body">
                 <div className="bentoHomeBody">
-                <TeacherLiveTimelines catalog={classCatalog} loaded={learnersLoaded || Boolean(classCatalog.serverNow)} onRefresh={refreshLiveTimelines}/>
                 <div className="statsGrid homeStatsGrid">
                   {[['sectionsAssigned','Sections Assigned','blue'],['total','Total Learners','blue'],['bosy','BoSY Completed','green'],['mosy','MoSY Completed','orange'],['eosy','EoSY Completed','blue']].map(([key,label,color])=><div className={`statCard${key==='eosy'?' statCardWide':''}`} key={key}><div className={`statNumber ${color}`}>{stats[key]}</div><div className="statLabel">{label}</div></div>)}
                 </div>
@@ -12607,8 +12629,6 @@ export default function TeacherPage() {
                     className="bentoTile"
                     data-tab={tab.id}
                     aria-label={tab.label}
-                    aria-haspopup={tab.id === "reports" ? "dialog" : undefined}
-                    aria-expanded={tab.id === "reports" ? reportsView !== null : undefined}
                     onClick={() =>
                       openBento(
                         tab.id
@@ -12655,7 +12675,7 @@ export default function TeacherPage() {
             </button>
 
             <div className="topbarTitle" data-tab={activeTab}>
-              {(TABS.find(
+              {activeTab === "profile" ? "Security & Privacy" : (TABS.find(
                 (tab) =>
                   tab.id === activeTab
               ) || {}).label || "CRL-App"}
@@ -12699,6 +12719,9 @@ export default function TeacherPage() {
               {activeTab === "dashboard" && selectedClass && <div className="panel" style={{padding:16,marginBottom:18,display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap"}}><span>S.Y. {selectedYear?.label} · Section {selectedClass.name}</span></div>}
               {CLASS_SCOPED_TABS.includes(activeTab) && <ClassScopeSidebar loaded={learnersLoaded} catalog={classCatalog} yearId={selectedSchoolYearId} sectionId={selectedSectionId} activeOnly={activeTab==='conduct'} onYearChange={id=>{const apply=()=>{setSelectedSchoolYearId(id);setSelectedSectionId('');setChoosingClass(false);setSelectedLearnerIds([]);setScoresheetDrafts({});setScoresheetMode('view');};if(scoresheetDirty)requestScoresheetNavigation(apply);else apply();}} onSectionChange={id=>{const apply=()=>{setSelectedSectionId(id);setChoosingClass(false);setSelectedLearnerIds([]);setScoresheetDrafts({});setScoresheetMode('view');};if(scoresheetDirty)requestScoresheetNavigation(apply);else apply();}}>
               </ClassScopeSidebar>}
+              {activeTab === "conduct" && (
+                <TeacherLiveTimelines catalog={classCatalog} loaded={learnersLoaded || Boolean(classCatalog.serverNow)} onRefresh={refreshLiveTimelines}/>
+              )}
               {CLASS_SCOPED_TABS.includes(activeTab)&&learnersLoaded&&!selectedClass&&<div className="panel classSelectionNotice"><h2>{selectedSchoolYearId&&!classCatalog.sections.some(s=>s.schoolYearId===selectedSchoolYearId&&(activeTab!=='conduct'||!s.archivedAt))?"No sections assigned":"Choose your class"}</h2><p>{selectedSchoolYearId&&!classCatalog.sections.some(s=>s.schoolYearId===selectedSchoolYearId&&(activeTab!=='conduct'||!s.archivedAt))?"No sections have been assigned for this school year. Choose another year or contact the Reading Coordinator.":"Select a school year and section from the class menu. Classes are assigned by the Reading Coordinator."}</p></div>}
               {activeTab ===
                 "conduct" && selectedClass && !choosingClass && (
@@ -13121,41 +13144,6 @@ export default function TeacherPage() {
               {activeTab ===
                 "profile" && (
                 <>
-                  <div className="panel profileMainPanel fancyProfilePanel">
-                    <div className="panelHeader profileHeaderFancy">
-                      <div className="profileIdentity">
-                        <ProfilePhotoEditor user={user} onChange={setUser}/>
-                        <div>
-                          <div className="profileUsername">
-                            @{user?.username || "teacher"}
-                          </div>
-                          <div className="profileDisplayName">
-                            {user?.full_name || "Teacher"}
-                          </div>
-                          <div className="profileMetaLine">
-                            Teacher
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="toolbarButton importGreenButton"
-                        onClick={() => {
-                          setProfileForm({username:user?.username||'',last_name:user?.last_name||'',first_name:user?.first_name||'',middle_name:user?.middle_name||'',suffix:user?.suffix||''});
-                          setProfileEditOpen(
-                            true
-                          );
-                        }}
-                      >
-                        Edit name or username
-                      </button>
-                    </div>
-
-                  </div>
-
-
-
                   <div className={
                     "panel profileMainPanel securityPrivacyPanel " +
                     (securityOpen ? "securityPrivacyPanelOpen" : "securityPrivacyPanelClosed")
@@ -13769,70 +13757,36 @@ export default function TeacherPage() {
         )}
 
         {profileEditOpen && (
-          <div
-            className="modalOverlay"
-            onMouseDown={(
-              event
-            ) => {
-              if (
-                event.target ===
-                event.currentTarget
-              ) {
-                setProfileEditOpen(
-                  false
-                );
-              }
-            }}
-          >
-            <div className="modal">
-              <div className="modalHeader">
-                <h2>
-                  Edit name or username
-                </h2>
-
-                <button
-                  type="button"
-                  className="closeButton"
-                  onClick={() =>
-                    setProfileEditOpen(
-                      false
-                    )
-                  }
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="modalBody">
-                <div className="formGroup"><label className="formLabel" htmlFor="edit-teacher-username">Username</label><input id="edit-teacher-username" className="formInput" autoComplete="username" minLength={3} maxLength={50} required value={profileForm.username||''} onChange={e=>setProfileForm(v=>({...v,username:e.target.value}))}/></div>
-                <div className="formGrid">{[['last_name','Last name'],['first_name','First name'],['middle_name','Middle name (optional)'],['suffix','Suffix (optional)']].map(([key,label])=><div className="formGroup" key={key}><label className="formLabel" htmlFor={'edit-name-'+key}>{label}</label><input id={'edit-name-'+key} className="formInput" maxLength={key==='suffix'?15:50} required={['last_name','first_name'].includes(key)} value={profileForm[key]||''} onChange={e=>setProfileForm(v=>({...v,[key]:e.target.value}))}/></div>)}</div>
-              </div>
-
-              <div className="modalFooter">
-                <button
-                  type="button"
-                  className="secondaryButton"
-                  onClick={() =>
-                    setProfileEditOpen(
-                      false
-                    )
-                  }
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  className="toolbarButton"
-                  onClick={
-                    saveProfile
-                  }
-                >
-                  Save Changes
-                </button>
-              </div>
+          <ClassDialog title="Edit profile" showClose busy={savingProfile} onClose={() => setProfileEditOpen(false)}>
+            <div className="teacherProfilePicture">
+              <ProfilePhotoEditor user={user} onChange={updated => setUser(current => ({ ...current, profile_photo: updated.profile_photo }))}/>
+              <span>Profile picture</span>
             </div>
-          </div>
+            <form className="teacherProfileForm" onSubmit={saveProfile}>
+              <label className="teacherProfileUsername">
+                Username
+                <input autoComplete="username" minLength={3} maxLength={50} required value={profileForm.username}
+                  onChange={event => setProfileForm(current => ({ ...current, username: event.target.value }))}/>
+              </label>
+              {[
+                ["last_name", "Last name", "family-name", true],
+                ["first_name", "First name", "given-name", true],
+                ["middle_name", "Middle name (optional)", "additional-name", false],
+                ["suffix", "Suffix (optional)", "honorific-suffix", false],
+              ].map(([key, label, autocomplete, required]) => (
+                <label key={key}>
+                  {label}
+                  <input autoComplete={autocomplete} maxLength={key === "suffix" ? 15 : 50} required={required}
+                    value={profileForm[key]} onChange={event => setProfileForm(current => ({ ...current, [key]: event.target.value }))}/>
+                </label>
+              ))}
+              {profileError && <p className="teacherProfileError" role="alert">{profileError}</p>}
+              <div className="teacherProfileActions">
+                <button type="button" className="secondaryButton" disabled={savingProfile} onClick={() => setProfileEditOpen(false)}>Cancel</button>
+                <button type="submit" className="toolbarButton primaryBlueButton" disabled={savingProfile}>{savingProfile ? "Saving…" : "Save changes"}</button>
+              </div>
+            </form>
+          </ClassDialog>
         )}
 
         {activityEditor && (

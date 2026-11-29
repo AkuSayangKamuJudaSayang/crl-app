@@ -40,10 +40,9 @@ export default function TeacherReadingRecommendations({ learners, results, perio
   return (
     <div className="recommendationsWorkspace">
       <aside className="panel recommendationFilters" aria-label="Recommendation filters">
-        <h2>Filters</h2>
         <label>
-          <span>Learner name or LRN</span>
-          <input ref={searchField} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search learners"/>
+          <span>Search Learners</span>
+          <input ref={searchField} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Learner name or LRN"/>
         </label>
         <label>
           <span>Assessment timeline</span>

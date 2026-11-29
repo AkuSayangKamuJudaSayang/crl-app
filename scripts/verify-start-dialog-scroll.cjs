@@ -41,6 +41,7 @@ const vm = require('node:vm');
   function mountDialog(env, onClose = () => {}) {
     const effects = [], keys = new Map();
     const node = { focus() {}, addEventListener: (key, fn) => keys.set(key, fn), removeEventListener: key => keys.delete(key), querySelectorAll: () => [] };
+    env.document.querySelectorAll = () => [node];
     const ctx = { module: { exports: {} }, document: env.document, window: env.window, require: name => {
       if (name === 'react') return { useEffect: fn => effects.push(fn), useId: () => 'test-dialog', useRef: value => ({ current: value === null ? node : value }) };
       if (name === 'react-dom') return { createPortal: () => null };

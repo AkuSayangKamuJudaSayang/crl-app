@@ -1,5 +1,35 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.3 — Teacher overview and intervention dropdown
+
+Date: 29 November 2026, Asia/Manila.
+
+Overview now shows the signed-in teacher and their profile picture. Its
+account menu opens profile editing, Security & Privacy, and Report and
+Feedback. The photo overlay reuses the existing crop/upload flow. The
+main dashboard gives Recommendations and Interventions two tile widths
+and places Assessment Contents beside Analytics. Conduct Assessment shows
+Live Assessment below the class picker and above the roster, including
+the existing manual refresh.
+
+Recommendation filters use a wider side panel with more space and a
+Search Learners label. Intervention choices open in a positioned dropdown
+within the learner editor. Confirm applies the selections to the editor
+draft and Cancel discards the pending changes. Generate recommendation
+remains visible below the text box and requires a confirmed intervention.
+The final editor Save continues to persist the recommendation by period.
+
+Updated teacher page, profile card and dialogs, dashboard loader, reading
+recommendation filters and editor, regression checks, and app shell v135.
+No database migration. Rolling back affects presentation and preserves
+profile and recommendation data. Release target is GitHub main and Railway.
+
+Clean npm install, zero-finding dependency audit, full regression suite and
+optimized build passed. Chromium at 320, 390, 800 and 1440 px with synthetic
+records verified layout, profile picture cropping, profile save retry,
+account tools, live assessment refresh, and dropdown confirm, cancel and
+recommendation generation. Menu layout passed at nine widths in both themes.
+
 ## CRL-2026-11-29.2 — Learner recommendation overlay
 
 Date: 29 November 2026, Asia/Manila.

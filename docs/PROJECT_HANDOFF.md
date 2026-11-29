@@ -5,6 +5,20 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Teacher overview and intervention dropdown — CRL-2026-11-29.3
+
+The signed-in profile anchors the teacher overview. The account menu opens
+profile editing and retains access to security and reports. Name changes
+use the teacher auth route and photo changes use the existing crop and
+upload flow. If the crop overlay is open, app Back closes that dialog first.
+Live Assessment remains a school-wide display under the class selectors
+in Conduct Assessment. Starting an assessment still checks the selected
+class and timeline authorization.
+
+Intervention selection has two steps. The dropdown Confirm writes to the
+editor draft. The editor Save persists the period record. Report export and
+profile filters continue to use the saved recommendations and interventions.
+
 ## Learner recommendation overlay — CRL-2026-11-29.2
 
 Manage reading follow-up from Recommendations and Interventions after

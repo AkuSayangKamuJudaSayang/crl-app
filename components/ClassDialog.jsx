@@ -45,6 +45,7 @@ export default function ClassDialog({
       }
     };
     const back = e => {
+      if (Array.from(document.querySelectorAll('[data-crl-class-dialog]')).at(-1) !== ref.current) return;
       e.stopImmediatePropagation();
       if (!busyRef.current) closeRef.current();
     };
