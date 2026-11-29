@@ -1,5 +1,27 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.10 — Analytics legends and hover details
+
+Date: 29 November 2026, Asia/Manila.
+
+Line legends open the selected reading profile. Bar legends are plain
+labels in the main and enlarged charts, and an assessed bar chart gains
+a thin black outline on hover. Both chart types use short tooltip
+sentences that combine learner counts and percentages with the profile
+description. Tooltips close when the pointer leaves the mark or enters
+the popup. Hovering a line stroke shows the nearest recorded point.
+
+Updated shared analytics charts, styles, regression checks, and PWA
+shell v142. Release target is GitHub main and Railway production. No
+database migration, dependency change or data conversion is required.
+The previous release can be restored without changing records.
+
+Clean install, zero-finding dependency audit, assessment regression
+suite and production build passed. Browser checks used synthetic records
+at 320, 430, 800 and 1440 px. They verified plain legends and enlargement
+in bar charts, the one-pixel hover outline, tooltip wording and dismissal,
+and the line-profile overlay.
+
 ## CRL-2026-11-29.9 — Reading profile drill-down and PDF reports
 
 Date: 29 November 2026, Asia/Manila.

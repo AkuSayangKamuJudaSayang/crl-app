@@ -7,7 +7,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),React=require('
  assert.equal((html.match(/aria-haspopup="dialog"/g)||[]).length,4);
  assert.ok(html.includes('Not assessed yet'));
  assert.match(html,/BoSY. Low Emerging Reader: 2 learners \(20%\)/);
- assert.match(html,/aria-description="Recognizes most letters and sounds/);
+ assert.match(html,/aria-description="2 learners \(20%\) can recognize many letters and sounds/);
  assert.ok(html.includes('aria-label="Line graph"'));
  assert.doesNotMatch(html,/analyticsComparisonTable|Compare reading profiles across timelines|<table/);
  const marks=await load('components/ReadingProfileChartMarks.jsx'),{profileComparisonData}=await import('../lib/profileComparison.mjs');
@@ -33,6 +33,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),React=require('
  const isolated=renderToStaticMarkup(React.createElement(marks.AnalyticsProfileLines,{comparison:profileComparisonData([dated,...gap.slice(1)],'BoSY-EoSY'),mode:'percent',grouping:'periods',details:{},color:()=> '#243e62',profile:labels[0]}));
  assert.equal((isolated.match(/<path /g)||[]).length,1);assert.ok(isolated.includes('Low Emerging Reader:'));assert.doesNotMatch(isolated,/High Emerging Reader|MoSY/);
  assert.match(html,/aria-label="Reading profile legend"/);assert.equal((html.match(/class="analyticsLegendBar"/g)||[]).length,5);
+ const barLegend=markup=>markup.split('aria-label="Reading profile legend">')[1].split('</div>')[0];
+ assert.doesNotMatch(barLegend(html),/<button|aria-pressed/);
+ const enlarged=renderToStaticMarkup(React.createElement(shared.AnalyticsPeriodChartDialog,{period:periods[0],periods,mode:'percent',onClose(){}}));
+ assert.doesNotMatch(barLegend(enlarged),/<button|aria-pressed/);
+ assert.match(datedLine,/pointer-events="stroke"/);
+ assert.match(datedLine,/0 learners \(0%\) are in this reading profile/);
+ assert.doesNotMatch([html,datedLine,enlarged].join(' '),/DepEd Memorandum|Grade [123]/);
+
 
 
  const css=postcss.parse(fs.readFileSync('components/AssessmentResults.css','utf8')),palette={};css.walkRules(rule=>{if(rule.selector.startsWith('html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.')){const name=rule.selector.includes('individualPrintButton')?'print':'export',state=rule.selector.includes(':hover')?'hover':'normal';for(const d of rule.nodes)if(d.prop==='background'){assert.ok(d.important);palette[name+state]=d.value;}}});assert.equal(palette.printnormal,'#7451ad');assert.equal(palette.exportnormal,'#287c53');assert.notEqual(palette.printhover,palette.printnormal);assert.notEqual(palette.exporthover,palette.exportnormal);

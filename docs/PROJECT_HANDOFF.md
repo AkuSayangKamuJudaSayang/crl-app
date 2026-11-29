@@ -5,6 +5,17 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Analytics hover and legend behavior — CRL-2026-11-29.10
+
+The main and enlarged bar charts use a static legend. Its previous
+highlight action was removed. An assessed bar or its timeline card
+still opens the enlarged chart. The line legend opens the existing
+profile comparison overlay. The short tooltip sentences incorporate
+the profile count and percentage for a recorded observation. Hover on
+the stroke uses the nearest recorded point. Visible tooltips follow
+pointer hover and close on exit, while reading profile marks retain
+their text descriptions for assistive technology.
+
 ## Profile line details and signed reports — CRL-2026-11-29.9
 
 Selecting a profile from a line legend opens a single-profile chart.

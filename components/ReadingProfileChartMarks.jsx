@@ -1,70 +1,33 @@
 "use client";
 
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useCallback,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {linePath,profileLineData} from '../lib/profileComparison.mjs';
 
 const PROFILE_DESCRIPTIONS = {
-  'Low Emerging Reader': 'Recognizes most letters and sounds, but reads Grade 3 or simpler words slowly, one sound or syllable at a time.',
-  'High Emerging Reader': 'Can sound out at least 80% of the given Grade 2 words. Needs practice reading Grade 3 words and recalling details from a passage.',
-  'Developing Reader': 'Can sound out Grade 2 and Grade 3 words and phrases. Needs teacher guidance to read Grade 3 text accurately, fluently, and with understanding.',
-  'Transitioning Reader': 'Reads simple Grade 3 text with the expected accuracy. Needs practice with reading speed, fluency, and comprehension.',
-  'Reading At Grade Level': 'Reads Grade 3 passages and answers most comprehension questions. Can benefit from reading texts on different topics and in different styles.',
+  'Low Emerging Reader': 'can recognize many letters and sounds and may need practice blending them to read whole words.',
+  'High Emerging Reader': 'can sound out familiar words and may need practice reading harder words and remembering details.',
+  'Developing Reader': 'can read words and short phrases and may need help reading passages smoothly and understanding them.',
+  'Transitioning Reader': 'can read simple passages accurately and may need practice reading smoothly and understanding details.',
+  'Reading At Grade Level': 'can read passages independently and answer most questions about what they read.',
 };
 
 const quantityLabel = ({count,percent}) => `${count} ${count === 1 ? 'learner' : 'learners'} (${percent}%)`;
+const profileChartLabel = (period,profiles) => `${period}. ${profiles.map(profile => `${profile.label}: ${quantityLabel(profile)}`).join('. ')}`;
+const profileSentence = profile => `${quantityLabel(profile)} ${profile.count ? PROFILE_DESCRIPTIONS[profile.label] : 'are in this reading profile.'}`;
+const profileChartDescription = profiles => profiles.map(profileSentence).join(' ');
 
 export function useProfileChartDetails() {
   const [active,setActive] = useState(null);
-  const timer = useRef(null);
-  const keep = () => clearTimeout(timer.current);
-  const close = () => {
-    keep();
-    setActive(null);
-  };
-  const showBar = (anchor,period,profile) => {
-    keep();
-    setActive({anchor,period,profiles:[profile],hoverOnly:true});
-  };
-  const leave = () => {
-    keep();
-    timer.current = setTimeout(() => setActive(current => current?.pinned ? current : null),180);
-  };
-  const show = (anchor,period,profiles,pin = false) => {
-    keep();
-    setActive(current => {
-      if (current?.anchor === anchor && current.pinned) return pin ? null : current;
-      return {anchor,period,profiles,pinned:pin};
-    });
-  };
-
-  useEffect(() => () => clearTimeout(timer.current),[]);
-  useEffect(() => {
-    if (!active) return;
-    const dismiss = () => setActive(null);
-    const outside = event => {
-      if (!active.anchor.contains(event.target) && !event.target.closest?.('.analyticsProfileHint')) dismiss();
-    };
-    const escape = event => {
-      if (event.key !== 'Escape') return;
-      dismiss();
-      if (active.hoverOnly) return;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    document.addEventListener('pointerdown',outside);
-    document.addEventListener('keydown',escape,true);
-    return () => {
-      document.removeEventListener('pointerdown',outside);
-      document.removeEventListener('keydown',escape,true);
-    };
-  },[active]);
-
-  return {active,show,showBar,leave,keep,close};
+  function show(event,period,profiles) {
+    if (event.pointerType !== 'mouse') return;
+    const {currentTarget:anchor,clientX:x,clientY:y} = event;
+    setActive(current => current?.anchor === anchor && current.period === period
+      ? current : {anchor,period,profiles,x,y});
+  }
+  const close = useCallback(() => setActive(null),[]);
+  return {active,show,close};
 }
-
-const profileChartLabel = (period,profiles) => `${period}. ${profiles.map(profile => `${profile.label}: ${quantityLabel(profile)}`).join('. ')}`;
-const profileChartDescription = profiles => profiles.map(profile => PROFILE_DESCRIPTIONS[profile.label]).join(' ');
 
 export function ProfileChartBar({period,profile,details,onExpand,color,value}) {
   const props = {
@@ -72,9 +35,7 @@ export function ProfileChartBar({period,profile,details,onExpand,color,value}) {
     style:{'--bar-color':color},
     'aria-label':profileChartLabel(period,[profile]),
     'aria-description':profileChartDescription([profile]),
-    onPointerEnter:event => {
-      if (event.pointerType === 'mouse') details.showBar(event.currentTarget,period,profile);
-    },
+    onPointerEnter:event => details.show(event,period,[profile]),
     onPointerLeave:details.close,
   };
   return <>
@@ -84,85 +45,91 @@ export function ProfileChartBar({period,profile,details,onExpand,color,value}) {
   </>;
 }
 
-export function ProfileChartMark({period,profiles,details,className,style,children}) {
-  return <button
-    type="button"
-    className={className}
+function ProfileChartMark({period,profiles,details,style,children}) {
+  return <span
+    className="analyticsLinePoint"
+    role="img"
+    tabIndex={0}
     style={style}
     aria-label={profileChartLabel(period,profiles)}
     aria-description={profileChartDescription(profiles)}
-    onPointerEnter={event => {
-      if (event.pointerType === 'mouse') details.show(event.currentTarget,period,profiles);
-    }}
-    onPointerLeave={details.leave}
-    onFocus={event => details.show(event.currentTarget,period,profiles)}
-    onBlur={details.close}
-    onClick={event => {
-      event.stopPropagation();
-      details.show(event.currentTarget,period,profiles,true);
-    }}
-  >{children}</button>;
+    onPointerEnter={event => details.show(event,period,profiles)}
+    onPointerLeave={details.close}
+  >{children}</span>;
 }
 
 export function ProfileChartDetails({details,color}) {
   const hintRef = useRef(null);
-  const anchor = details.active?.anchor;
+  const active = details.active;
+  const close = details.close;
   useLayoutEffect(() => {
     const hint = hintRef.current;
-    if (!anchor || !hint) return;
-    const viewport = anchor.closest('.analyticsLineViewport');
+    if (!active || !hint) return;
+
+    const {anchor,x,y} = active;
     const controls = anchor.closest('.analyticsProgressPanel,.analyticsLineDetail')?.querySelector('.analyticsProgressTools')
       || anchor.closest('.analyticsChartDialog')?.querySelector('.analyticsChartDialogHead');
-    const place = () => {
-      const target = anchor.getBoundingClientRect();
-      const viewportWidth = document.documentElement.clientWidth;
-      const gap = 8;
-      const topLimit = Math.max(gap,(controls?.getBoundingClientRect().bottom ?? 0) + gap);
-      const bottomLimit = window.innerHeight - gap;
-      hint.style.maxHeight = `${Math.max(0,bottomLimit - topLimit)}px`;
-      const left = target.left + (target.width - hint.offsetWidth) / 2;
-      const above = target.top - hint.offsetHeight - gap;
-      const top = above >= topLimit ? above : target.bottom + gap;
-      hint.style.left = `${Math.max(gap,Math.min(left,viewportWidth - hint.offsetWidth - gap))}px`;
-      hint.style.top = `${Math.max(topLimit,Math.min(top,bottomLimit - hint.offsetHeight))}px`;
-      const clip = viewport?.getBoundingClientRect();
-      const visibleHorizontally = !clip || (target.right > clip.left && target.left < clip.right);
-      hint.style.visibility = anchor.isConnected && visibleHorizontally && target.bottom > topLimit && target.top < bottomLimit
-        ? 'visible' : 'hidden';
-    };
-    place();
-    window.addEventListener('scroll',place,true);
-    window.addEventListener('resize',place);
+    const gap = 8;
+    const topLimit = Math.max(gap,(controls?.getBoundingClientRect().bottom ?? 0) + gap);
+    const bottomLimit = window.innerHeight - gap;
+    const availableAbove = y - gap - topLimit;
+    const availableBelow = bottomLimit - y - gap;
+    const above = availableAbove >= hint.offsetHeight || availableAbove > availableBelow;
+    const room = above ? availableAbove : availableBelow;
+
+    if (room <= 0) return;
+    hint.style.maxHeight = `${room}px`;
+    hint.style.left = `${Math.max(gap,Math.min(x - hint.offsetWidth / 2,document.documentElement.clientWidth - hint.offsetWidth - gap))}px`;
+    hint.style.top = `${above ? y - hint.offsetHeight - gap : y + gap}px`;
+    hint.style.visibility = 'visible';
+
+    const escape = event => { if (event.key === 'Escape') close(); };
+    window.addEventListener('scroll',close,true);
+    window.addEventListener('resize',close);
+    window.addEventListener('blur',close);
+    document.addEventListener('keydown',escape);
     return () => {
-      window.removeEventListener('scroll',place,true);
-      window.removeEventListener('resize',place);
+      window.removeEventListener('scroll',close,true);
+      window.removeEventListener('resize',close);
+      window.removeEventListener('blur',close);
+      document.removeEventListener('keydown',escape);
     };
-  },[anchor]);
-  if (!details.active) return null;
-  const {period,profiles,hoverOnly} = details.active;
+  },[active,close]);
+  if (!active) return null;
+  const {anchor,period,profiles} = active;
 
   return createPortal(<div
-    className={`analyticsProfileHint${hoverOnly ? " analyticsProfileHintBar" : ""}${anchor?.closest(".analyticsLineDetail") ? " analyticsProfileHintInDialog" : ""}`}
+    className={`analyticsProfileHint${anchor.closest(".analyticsLineDetail") ? " analyticsProfileHintInDialog" : ""}`}
     role="tooltip"
     ref={hintRef}
-    onPointerEnter={details.keep}
-    onPointerLeave={details.leave}
+    onPointerEnter={close}
   >
     <span className="analyticsHintPeriod">{period}</span>
     {profiles.map(profile => <div className="analyticsHintProfile" key={profile.label}>
       <strong><i aria-hidden="true" style={{background:color(profile.label)}} />{profile.label}</strong>
-      <span>{quantityLabel(profile)}</span>
-      <p>{PROFILE_DESCRIPTIONS[profile.label]}</p>
+      <p>{profileSentence(profile)}</p>
     </div>)}
-    <small>DepEd Memorandum No. 064, s. 2025 · Annex C</small>
   </div>,document.body);
 }
+
+const pointPeriodLabel = ({period,label}) => label === period ? period : `${period} · ${label}`;
 
 export function AnalyticsProfileLines({comparison,mode,grouping,details,color,profile}) {
   const {points,series,max,ticks} = profileLineData(comparison,mode,grouping,profile);
   const byPercent = mode === 'percent';
   const xAt = index => 100 * index / Math.max(1,points.length - 1);
   const axisLabel = tick => `${tick}${byPercent ? '%' : ''}`;
+
+  function showLineObservation(event,observations) {
+    if (event.pointerType !== 'mouse') return;
+    const bounds = event.currentTarget.ownerSVGElement.getBoundingClientRect();
+    const fraction = Math.max(0,Math.min(1,(event.clientX - bounds.left) / bounds.width));
+    const index = Math.round(fraction * (points.length - 1));
+    const observation = observations[index];
+    // A stroke shows the nearest recorded point, never an interpolated learner count.
+    if (observation) details.show(event,pointPeriodLabel(points[index]),[observation]);
+    else details.close();
+  }
 
   // Draw each real observation. Sample only the visible axis labels when dates are dense.
   const labelIndices = count => new Set(Array.from({length:Math.min(count,points.length)},(_,i) =>
@@ -182,10 +149,13 @@ export function AnalyticsProfileLines({comparison,mode,grouping,details,color,pr
         <div className="analyticsLinePlot">
           <svg className="analyticsLineDrawing" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             {ticks.map(tick => <line className="analyticsLineGrid" key={tick} x1="0" x2="100" y1={100 - 100 * tick / max} y2={100 - 100 * tick / max} />)}
-            {series.map(({label,points}) => <path key={label} d={linePath(points,point => `${point.x} ${point.y}`)}
-              fill="none" stroke={color(label)} vectorEffect="non-scaling-stroke" />)}
+            {series.map(({label,points:observations}) => <path key={label} d={linePath(observations,point => `${point.x} ${point.y}`)}
+              fill="none" stroke={color(label)} vectorEffect="non-scaling-stroke" pointerEvents="stroke"
+              onPointerEnter={event => showLineObservation(event,observations)}
+              onPointerMove={event => showLineObservation(event,observations)}
+              onPointerLeave={details.close} />)}
           </svg>
-          {points.map(({period,label},index) => {
+          {points.map((pointAtIndex,index) => {
             const groups = new Map();
             for (const row of series) {
               const point = row.points[index];
@@ -196,10 +166,9 @@ export function AnalyticsProfileLines({comparison,mode,grouping,details,color,pr
             }
             return [...groups].map(([y,profiles]) => <ProfileChartMark
               key={`${index}-${y}`}
-              period={label === period ? period : `${period} · ${label}`}
+              period={pointPeriodLabel(pointAtIndex)}
               profiles={profiles}
               details={details}
-              className="analyticsLinePoint"
               style={{left:`${xAt(index)}%`,top:`${y}%`}}
             ><span aria-hidden="true" style={{background:color(profiles[0].label)}}>{profiles.length > 1 ? profiles.length : null}</span></ProfileChartMark>);
           })}

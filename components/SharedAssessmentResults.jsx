@@ -72,13 +72,13 @@ function analyticsMiscueStyle(type) {
   };
 }
 
-function AnalyticsPeriodBars({ period, mode, maxCount, details, onExpand, highlightedProfile }) {
+function AnalyticsPeriodBars({ period, mode, maxCount, details, onExpand }) {
   const scale = profileGraphScale(maxCount,mode).max;
   return (
     <div className="analyticsBarCluster">
       {period.profiles.map(profile => {
         const value = mode === "percent" ? profile.percent : profile.count;
-        return <div key={profile.label} className="analyticsBarColumn" data-highlight={profile.label === highlightedProfile} style={{"--bar-height": `${value / scale * 100}%`}}>
+        return <div key={profile.label} className="analyticsBarColumn" style={{"--bar-height": `${value / scale * 100}%`}}>
           <ProfileChartBar period={period.period} profile={profile} details={details} onExpand={onExpand}
             color={readingProfileColor(profile.label)} value={mode === "percent" ? `${value}%` : value} />
         </div>;
@@ -126,16 +126,17 @@ function TimelineComparisonControls({selection,onChange}) {
   </div>;
 }
 
-function AnalyticsProfileLegend({type,highlightedProfile,onSelect}) {
+function AnalyticsProfileLegend({onSelect}) {
   return <div className="analyticsLegend" role="group" aria-label="Reading profile legend">
-    {READING_PROFILE_LABELS.map(label => <button type="button" key={label}
-      aria-haspopup={type === "line" ? "dialog" : undefined}
-      aria-pressed={type === "bar" ? label === highlightedProfile : undefined}
-      onClick={() => onSelect(label)}>
-      <span aria-hidden="true" className={type === "line" ? "analyticsLegendLine" : "analyticsLegendBar"}
-        style={{background:readingProfileColor(label)}} />
-      {label}
-    </button>)}
+    {READING_PROFILE_LABELS.map(label => onSelect
+      ? <button type="button" key={label} aria-haspopup="dialog" onClick={() => onSelect(label)}>
+        <span aria-hidden="true" className="analyticsLegendLine" style={{background:readingProfileColor(label)}} />
+        {label}
+      </button>
+      : <span className="analyticsLegendLabel" key={label}>
+        <span aria-hidden="true" className="analyticsLegendBar" style={{background:readingProfileColor(label)}} />
+        {label}
+      </span>)}
   </div>;
 }
 
@@ -170,7 +171,6 @@ export function ReadingProfileProgressChart({
 }) {
   const [type,setType] = useState("bar");
   const [isolatedProfile,setIsolatedProfile] = useState(null);
-  const [highlightedProfile,setHighlightedProfile] = useState(null);
   const details = useProfileChartDetails();
   const comparison = profileComparisonData(periods,selection);
   const chartPeriods = comparison.selected;
@@ -240,7 +240,7 @@ export function ReadingProfileProgressChart({
                 {visiblePeriods.map(period => <div className={`analyticsPeriodGroup${focus ? " focused" : ""}`}
                   key={period.period} role="group" aria-label={PERIOD_MEANINGS[period.period]} data-enlarge={period.total > 0}
                   onClick={event => expand(event,period)}>
-                  {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} highlightedProfile={highlightedProfile} onExpand={event => expand(event,period)} />
+                  {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} onExpand={event => expand(event,period)} />
                     : <div className="analyticsUnassessed" role="status">Not assessed yet</div>}
                   {period.total > 0 ? <button type="button" className="analyticsEnlargeButton" aria-haspopup="dialog"
                     aria-label={`Enlarge ${period.period}, ${PERIOD_MEANINGS[period.period]} chart`}
@@ -262,7 +262,7 @@ export function ReadingProfileProgressChart({
               </span>
               <div className="analyticsMobileChartPlot">
                 <AnalyticsChartScale mode={mode} maxCount={maxCount} />
-                {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} highlightedProfile={highlightedProfile} onExpand={event => expand(event,period)} />
+                {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} onExpand={event => expand(event,period)} />
                   : <div className="analyticsUnassessed" role="status">Not assessed yet</div>}
               </div>
               {period.total > 0 && <button type="button" className="analyticsEnlargeButton analyticsMobileChartAction"
@@ -272,11 +272,10 @@ export function ReadingProfileProgressChart({
           </div>
         </>}
 
-      <AnalyticsProfileLegend type={type} highlightedProfile={highlightedProfile} onSelect={profile => {
+      <AnalyticsProfileLegend onSelect={type === "line" ? profile => {
         details.close();
-        if (type === "line") setIsolatedProfile(profile);
-        else setHighlightedProfile(current => current === profile ? null : profile);
-      }} />
+        setIsolatedProfile(profile);
+      } : undefined} />
       {isolatedProfile && <AnalyticsProfileLineDialog profile={isolatedProfile} periods={periods} mode={mode}
         grouping={lineGrouping} initialSelection={selected} onClose={() => setIsolatedProfile(null)} />}
       <ProfileChartDetails details={details} color={readingProfileColor} />
@@ -286,7 +285,6 @@ export function ReadingProfileProgressChart({
 
 export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
   const details = useProfileChartDetails();
-  const [highlightedProfile,setHighlightedProfile] = useState(null);
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(typeof document !== "undefined" ? document.activeElement : null);
   useEffect(() => {
@@ -344,11 +342,10 @@ export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
         <div className="analyticsChartDialogBody">
           <div className="analyticsEnlargedChartPlot">
             <AnalyticsChartScale mode={mode} maxCount={maxCount} />
-            <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} highlightedProfile={highlightedProfile} />
+            <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} />
           </div>
           <div className="analyticsChartDialogTotal">{period.total} assessed</div>
-          <AnalyticsProfileLegend type="bar" highlightedProfile={highlightedProfile}
-            onSelect={profile => setHighlightedProfile(current => current === profile ? null : profile)} />
+          <AnalyticsProfileLegend />
         </div>
       </section>
       <ProfileChartDetails details={details} color={readingProfileColor} />
