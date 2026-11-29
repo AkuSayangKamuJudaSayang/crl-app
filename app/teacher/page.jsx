@@ -12300,31 +12300,50 @@ export default function TeacherPage() {
           .bentoBlocks { grid-auto-rows:minmax(235px,1fr); }
         }
         @media(min-width:1180px) {
-          .bentoGrid { grid-template-columns:minmax(210px,.68fr) minmax(0,1.28fr) minmax(0,1.1fr); }
-          .bentoHome { grid-column:2; }
+          .bentoGrid { grid-template-columns:minmax(0,1.22fr) minmax(246px,.77fr) minmax(0,1.1fr); }
           .teacherAnalyticsPreview {
-            display:flex; flex-direction:column; justify-content:space-between; gap:18px; grid-column:1; grid-row:1;
+            display:flex; flex-direction:column; justify-content:space-between; gap:20px; grid-column:2; grid-row:1;
             min-width:0; padding:20px; border:1px solid var(--crl-line); border-radius:20px; background:var(--crl-surface); color:var(--crl-text);
           }
           .teacherAnalyticsCompact, .teacherAnalyticsCompact.toolbarButton { display:none; }
-          .teacherAnalyticsPreview h2 { margin:0 0 8px; font-size:23px; }
-          .teacherAnalyticsPreview p { margin:0; color:var(--crl-muted); font-size:14px; line-height:1.5; }
+          .teacherAnalyticsPreview h2 { margin:0 0 12px; font-size:27px; line-height:1.2; }
+          .teacherAnalyticsPreview p { margin:0; color:var(--crl-muted); font-size:16px; line-height:1.55; }
+          .teacherAnalyticsDistribution { display:grid; gap:16px; }
+          .teacherAnalyticsPeriods {
+            display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+            justify-self:center; width:min(100%,260px); padding:4px;
+            border:1px solid var(--crl-line); border-radius:11px; background:var(--crl-surface-2);
+          }
+          .teacherAnalyticsPeriods button {
+            min-width:0; min-height:44px; padding:5px 1px; border:1px solid transparent; border-radius:8px;
+            background:transparent; color:var(--crl-text); cursor:pointer; font:700 15px/1.25 Arial,sans-serif;
+          }
+          .teacherAnalyticsPeriods button[aria-pressed="false"]:hover { border-color:var(--crl-line-strong); background:var(--crl-surface); }
+          .teacherAnalyticsPeriods button[aria-pressed="true"] { background:#28578b; color:#fff; }
+          .teacherAnalyticsPeriods button:focus-visible { outline:2px solid #568cd1; outline-offset:2px; }
           .teacherAnalyticsPreview ul { display:grid; gap:14px; list-style:none; padding:0; margin:0; }
-          .teacherAnalyticsPreview li > div { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:14px; }
+          .teacherAnalyticsPreview li > div { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:16px; }
           .teacherAnalyticsPreview meter { display:block; width:100%; height:14px; margin-top:3px; }
           .teacherAnalyticsPreview meter::-webkit-meter-bar { background:var(--crl-surface-2); border:0; }
           .teacherAnalyticsPreview meter::-webkit-meter-optimum-value { background:#4e7aad; }
-          .teacherAnalyticsPreview .toolbarButton { width:100%; }
+          .teacherAnalyticsPreview .toolbarButton { width:100%; min-height:44px; font-size:16px; }
         }
         .teacherLowEmerging {
-          grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px;
+          grid-column:1/-1; display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:8px;
           min-height:90px; padding:14px 16px; border:1px solid var(--crl-line); border-radius:14px; background:var(--crl-surface);
         }
-        .teacherLowEmerging > div { display:grid; gap:3px; }
+        .teacherLowEmerging > div { grid-column:2; display:grid; gap:4px; justify-items:center; text-align:center; }
         .teacherLowEmerging strong { color:var(--crl-red); font-size:30px; line-height:1; }
         .teacherLowEmerging span { color:var(--crl-text); font-weight:800; }
         .teacherLowEmerging small { color:var(--crl-muted); font-size:12px; }
-        .teacherLowEmerging button.toolbarButton { flex:none; min-height:44px; width:44px; padding:0; font-size:24px; }
+        .teacherLowEmerging button.toolbarButton { grid-column:3; min-height:44px; width:44px; padding:0; font-size:24px; }
+        html[data-crl-theme] .toolbarButton.teacherDashboardPrimary {
+          background:#28578b!important; border-color:#28578b!important; color:#fff!important;
+        }
+        html[data-crl-theme] .toolbarButton.teacherDashboardPrimary:hover {
+          background:#214974!important; border-color:#214974!important; color:#fff!important;
+        }
+        html[data-crl-theme] .toolbarButton.teacherDashboardPrimary:focus-visible { outline:2px solid #568cd1; outline-offset:2px; }
         @media(max-width:720px) {
           .bentoHome .teacherOverviewProfile { margin:0 16px 12px; }
           .bentoHome .teacherAnalyticsCompact { margin:6px 16px 14px; width:auto; }
@@ -12395,30 +12414,30 @@ export default function TeacherPage() {
         .recommendationCardHeader strong { font-size:19px; }
         .recommendationCardHeader p { margin:0; font-size:16px; color:var(--crl-muted); }
         .recommendationCardHeader .badge { white-space:normal; font-size:15px; }
-        .recommendationCardNote,.recommendationCardInterventions {
-          margin:0; padding:8px 18px; font-size:17px; color:var(--crl-text); white-space:pre-wrap; overflow-wrap:anywhere;
+        .recommendationDrawerBody dd {
+          margin:0; font-size:17px; color:var(--crl-text); white-space:pre-wrap; overflow-wrap:anywhere;
         }
         .recommendationsHeader .toolbarButton,.recommendationCardHeader .toolbarButton { font-size:16px; }
         .recommendationDrawer { background:var(--crl-surface-2); }
         .recommendationDrawer[open] { background:var(--crl-surface); }
         .recommendationDrawer summary {
-          position:relative; display:flex; justify-content:center; align-items:center; min-height:44px;
-          padding:0 16px; list-style:none; cursor:pointer; color:var(--crl-text);
+          position:relative; display:flex; justify-content:center; align-items:center; min-height:58px;
+          padding:10px 16px 14px; box-sizing:border-box; list-style:none; cursor:pointer; color:var(--crl-text);
         }
         .recommendationDrawer summary::-webkit-details-marker { display:none; }
         .recommendationDrawer summary::before {
-          content:""; position:absolute; inset-inline:16px; height:1px; background:var(--crl-line-strong);
+          content:""; position:absolute; top:0; inset-inline:16px; height:1px; background:var(--crl-line-strong);
         }
         .recommendationDrawer summary span {
-          position:relative; display:grid; place-items:center; width:28px; height:28px; border:1px solid var(--crl-line-strong);
+          position:relative; display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--crl-line-strong);
           border-radius:50%; background:var(--crl-surface-2);
         }
         .recommendationDrawer[open] summary span { background:var(--crl-surface); }
         .recommendationDrawer[open] summary svg { transform:rotate(180deg); }
         .recommendationDrawer summary:focus-visible { outline:2px solid #568cd1; outline-offset:-3px; }
-        .recommendationDrawerBody { padding-bottom:10px; }
-        .recommendationCardInterventions { font-weight:700; }
-        .recommendationCardInterventions + .recommendationCardNote { padding-top:0; }
+        .recommendationDrawerBody { display:grid; gap:16px; margin:0; padding:2px 18px 18px; }
+        .recommendationDrawerBody > div { display:grid; gap:5px; }
+        .recommendationDrawerBody dt { font-size:16px; font-weight:800; color:var(--crl-text); }
         .recommendationCardHeader .toolbarButton { flex:none; width:auto; min-height:44px; }
         @media(max-width:700px) {
           .recommendationsWorkspace { grid-template-columns:minmax(0,1fr); gap:12px; }
@@ -12577,7 +12596,6 @@ export default function TeacherPage() {
 
             <div className="bentoGrid">
               {!learnersLoaded?<DashboardSkeleton label="Loading teacher dashboard…" variant="teacher-home"/>:<>
-              <TeacherAnalyticsPreview counts={stats.profileCounts} onOpen={() => openBento("analytics")}/>
               <section
                 className={`bentoHome ${
                   homeExpanded ? "isOpen" : "isCollapsed"
@@ -12610,15 +12628,17 @@ export default function TeacherPage() {
                       <span>Low Emerging Readers</span>
                       <small>Latest completed assessments</small>
                     </div>
-                    <button type="button" className="toolbarButton" aria-label="Open recommendations for Low Emerging Readers" onClick={() => openBento("recommendations")}>→</button>
+                    <button type="button" className="toolbarButton primaryBlueButton teacherDashboardPrimary" aria-label="Open recommendations for Low Emerging Readers" onClick={() => openBento("recommendations")}>→</button>
                   </div>
                 </div>
                 </div>
                 </div>
-                <button type="button" className="toolbarButton teacherAnalyticsCompact" onClick={() => openBento("analytics")}>
+                <button type="button" className="toolbarButton primaryBlueButton teacherDashboardPrimary teacherAnalyticsCompact" onClick={() => openBento("analytics")}>
                   <TeacherMenuIcon name="analytics"/> View analytics
                 </button>
               </section>
+
+              <TeacherAnalyticsPreview learners={allLearners} results={learnerPeriodResults} periods={PERIODS} onOpen={() => openBento("analytics")}/>
 
               <div className="bentoBlocks">
               {TABS.filter(

@@ -224,7 +224,7 @@ export default function LearnerRecommendationEditor({ name, period, profile, val
             </div>
           </div>
           {!confirming && error && <p className={styles.error} role="alert">{error}</p>}
-          <div className={styles.actions}>
+          <div className={`${styles.actions} ${styles.editorActions}`}>
             <button type="button" onClick={requestClose} disabled={saving}>Cancel</button>
             <button type="submit" className={styles.primary} disabled={saving || !dirty}>{saving ? "Saving…" : "Save"}</button>
           </div>

@@ -103,13 +103,21 @@ export default function TeacherReadingRecommendations({ learners, results, perio
                   <details key={period} className="recommendationDrawer">
                     <summary aria-label={`Recommendation for ${name}`}>
                       <span aria-hidden="true">
-                        <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m5 8 5 5 5-5"/></svg>
+                        <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m5 8 5 5 5-5"/></svg>
                       </span>
                     </summary>
-                    <div className="recommendationDrawerBody">
-                      {selected.length > 0 && <p className="recommendationCardInterventions">{readingInterventionLabels(selected).join(" · ")}</p>}
-                      {(saved || !selected.length) && <p className="recommendationCardNote">{saved || "No recommendation yet"}</p>}
-                    </div>
+                    <dl className="recommendationDrawerBody">
+                      {selected.length > 0 && (
+                        <div>
+                          <dt>{selected.length === 1 ? "Intervention:" : "Interventions:"}</dt>
+                          <dd>{readingInterventionLabels(selected).join(" · ")}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>Recommendation:</dt>
+                        <dd>{saved || "No recommendation yet"}</dd>
+                      </div>
+                    </dl>
                   </details>
                 </li>
               );

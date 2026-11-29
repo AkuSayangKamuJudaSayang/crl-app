@@ -1,4 +1,4 @@
-const CACHE_NAME = "crla-pwa-v136";
+const CACHE_NAME = "crla-pwa-v137";
 
 const APP_SHELL = [
   "/",

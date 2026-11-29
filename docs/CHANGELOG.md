@@ -1,5 +1,28 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.5 — Analytics timeline preview and recommendation details
+
+Date: 29 November 2026, Asia/Manila.
+
+Overview now sits to the left of Analytics. The preview switches between
+BoSY, MoSY, and EoSY using each learner's latest completed result in that
+period. It defaults to BoSY. The Overview count continues to use the latest
+completed result across all periods for each learner. The Analytics and
+Low Emerging Reader shortcuts use the blue button treatment.
+
+The learner drawer separates Intervention or Interventions from Recommendation
+and moves its larger chevron below the divider. The editor adds spacing above
+Cancel and Save. Updated the teacher page, dashboard loading layout,
+recommendation components, regression checks and PWA shell v137. No schema
+migration or data conversion is required. Release target is GitHub main and
+Railway production.
+
+Clean npm install, zero-finding dependency audit, full regression suite,
+and optimized build passed. Dashboard layout passed at nine widths in both
+themes. Browser checks using synthetic records at 320, 390, 800, 1180 and
+1440 px verified timeline counts, shortcuts, drawer labels, and editor spacing
+and save behavior.
+
 ## CRL-2026-11-29.4 — Teacher dashboard and recommendation drawers
 
 Date: 29 November 2026, Asia/Manila.

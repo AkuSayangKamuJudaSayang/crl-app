@@ -5,6 +5,14 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Analytics timeline preview — CRL-2026-11-29.5
+
+On desktop, Analytics sits between Overview and the main task tiles. The
+preview starts at BoSY and uses the latest completed result for each learner
+within the selected period. Overview still counts current profiles using
+each learner's latest completed result across periods. The preview reads
+existing roster data and does not fetch or write records when switching.
+
 ## Teacher dashboard and recommendation drawers — CRL-2026-11-29.4
 
 The Overview and Analytics preview use the full roster and the latest completed

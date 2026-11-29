@@ -10,7 +10,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  const iconContext={module:{exports:{}},require};iconContext.exports=iconContext.module.exports;vm.runInNewContext(iconCode,iconContext);const TeacherMenuIcon=iconContext.module.exports.default;
  const code=await transform(tabs+'export default function View(){return ('+fragment+');}','Menu.jsx');
  const rows=Array.from({length:5},(_,i)=>({learner:{id:i+1,name:i===4?'A Very Long Synthetic Learner Name With Several Parts':'Example Learner '+(i+1),lrn:'PRIVATE-IDENTIFIER'},hasBosy:i>0,hasMosy:i>1,hasEosy:i>2,profile:'PRIVATE-PROFILE'}));
- const base={TeacherAnalyticsPreview:({onOpen})=>React.createElement("section",{className:"teacherAnalyticsPreview"},React.createElement("button",{onClick:onOpen},"View analytics")),TeacherOverviewProfile:({user})=>React.createElement("div",{className:"teacherOverviewProfile"},user.full_name),user:{full_name:"Synthetic Teacher"},openProfileEditor(){},TeacherMenuIcon,learnersLoaded:true,stats:{total:25,bosy:10,mosy:8,eosy:4,sectionsAssigned:3,assessed:15,profileCounts:{"Low Emerging Reader":4}},latestDashboardRows:rows,loadingData:false,formatName:learner=>learner.name,homeExpanded:false,reportsView:null};
+ const base={allLearners:[],learnerPeriodResults:new Map(),PERIODS:["BoSY","MoSY","EoSY"],TeacherAnalyticsPreview:({onOpen})=>React.createElement("section",{className:"teacherAnalyticsPreview"},React.createElement("button",{onClick:onOpen},"View analytics")),TeacherOverviewProfile:({user})=>React.createElement("div",{className:"teacherOverviewProfile"},user.full_name),user:{full_name:"Synthetic Teacher"},openProfileEditor(){},TeacherMenuIcon,learnersLoaded:true,stats:{total:25,bosy:10,mosy:8,eosy:4,sectionsAssigned:3,assessed:15,profileCounts:{"Low Emerging Reader":4}},latestDashboardRows:rows,loadingData:false,formatName:learner=>learner.name,homeExpanded:false,reportsView:null};
  const calls=[];let expanded=false;
  const ctx={module:{exports:{}},require,...base,setHomeExpanded:update=>{expanded=update(expanded);},openBento:id=>calls.push(id)};ctx.exports=ctx.module.exports;vm.runInNewContext(code,ctx);
  const node=ctx.module.exports.default(),html=renderToStaticMarkup(node),all=[];
@@ -34,6 +34,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'crl-main-menu-'));fs.writeFileSync(path.join(dir,'icon.js'),iconCode);
  const headerMarkup=source.slice(source.lastIndexOf('<header className="bentoHead">',start),start).replace('/crl-app-logo.png','data:image/png;base64,'+fs.readFileSync('public/crl-app-logo.png').toString('base64'));
  const entry=`import React,{useState}from ${JSON.stringify(require.resolve('react'))};import{createRoot}from ${JSON.stringify(require.resolve('react-dom/client'))};import TeacherMenuIcon from './icon';${tabs}
+ const allLearners=[],learnerPeriodResults=new Map(),PERIODS=["BoSY","MoSY","EoSY"];
  const TeacherAnalyticsPreview=({onOpen})=><section className="teacherAnalyticsPreview"><button onClick={onOpen}>View analytics</button></section>,TeacherOverviewProfile=({user})=><div className="teacherOverviewProfile">{user.full_name}</div>,user={full_name:'Synthetic Teacher'},openProfileEditor=()=>{};const stats=${JSON.stringify(base.stats)},latestDashboardRows=${JSON.stringify(rows)},loadingData=false,learnersLoaded=true,reportsView=null,formatName=learner=>learner.name,isOffline=false,darkMode=false,toggleDarkMode=()=>{},setLogoutOpen=()=>{};
  function Fixture(){const[homeExpanded,setHomeExpanded]=useState(false),[selected,setSelected]=useState('');const openBento=setSelected;return <main className="teacherShell isBento"><section className="bentoMenu">${headerMarkup}${fragment}<output>{selected}</output></section></main>;}createRoot(document.getElementById('root')).render(<Fixture/>);`;
  fs.writeFileSync(path.join(dir,'entry.js'),await transform(entry,'Fixture.jsx'));
@@ -61,7 +62,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
   assert.ok(recommendations.y>conduct.y && Math.abs(conduct.y-records.y)<3);
   const analytics=page.locator('.teacherAnalyticsPreview');
   assert.equal(await analytics.isVisible(),width>=1180);
-  if(width>=1180)assert.ok((await analytics.boundingBox()).x<(await page.locator('.bentoHome').boundingBox()).x);
+  if(width>=1180)assert.ok((await analytics.boundingBox()).x>(await page.locator('.bentoHome').boundingBox()).x);
   const analyticsButton=page.getByRole('button',{name:'View analytics',exact:true});
   await analyticsButton.click();
   assert.equal(await page.locator('output').textContent(),'analytics');
