@@ -21,7 +21,6 @@ export default function CoordinatorIndividualResults({ learner, scope, loading, 
           periodResults={periodResults}
           period={period}
           onPeriodChange={setPeriod}
-          initialSummary={!initialPeriod}
           loading={loading}
           error={error}
           section={scope?.section}

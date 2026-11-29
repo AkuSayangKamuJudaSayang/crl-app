@@ -1,9 +1,33 @@
 # CRL-App maintenance and capstone documentation notes
 
-Last reviewed: 29 November 2026, Asia/Manila. Read `CHANGELOG.md` for the dated
+Last reviewed: 30 November 2026, Asia/Manila. Read `CHANGELOG.md` for the dated
 release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
+
+## Incoming transferee assignments — CRL-2026-11-30.1
+
+The Reading Coordinator records incoming learners from another school in
+Transferees and chooses the receiving section and teacher. The coordinator
+can edit or withdraw pending assignments. For each period with a completed
+Grade 3 English scoresheet, the coordinator enters the recorded date and
+scores. Part 1 stop rules determine whether to collect passage and
+comprehension metrics. Profile selection uses the same classifier as the
+live assessment. Reading accuracy uses correct words out of 100. WPM can
+come from the scoresheet or be calculated from correct words and elapsed
+time. Blank periods stay unassessed. The coordinator can assign a transfer
+that arrives without prior records.
+
+The teacher chooses the receiving class and opens Add learner → Add
+Transferees. This online handoff is separate from offline roster editing.
+The server checks the current assignment, roster version and duplicate
+identity and saves the enrollment with its completed results in a
+transaction. A retry receipt clears the duplicate intake data. The
+assessment result keeps its source and aggregates through archival and
+export. Item-level answers and miscues by type are unavailable for
+scoresheet-only results. Normal assessments still collect their evidence
+as before. This supersedes the incoming-transfer instructions from .11.
+Outgoing learners still use Archive selected with the transfer reason.
 
 ## Conduct assessment and learner transfers — CRL-2026-11-29.11
 

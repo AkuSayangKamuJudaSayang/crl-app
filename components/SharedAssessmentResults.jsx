@@ -395,6 +395,28 @@ function LearnerAssessmentEvidence({ detail }) {
     possibleAnswer: item.possible_answer || questionGuides[Number(item.question_index ?? item.questionIndex ?? item.index ?? index)]?.possibleAnswer || getPossibleStoryAnswer(item.question || questions[Number(item.question_index ?? item.questionIndex ?? item.index ?? index)]),
     correct: Boolean(item.is_correct ?? item.isCorrect ?? item.correct),
   }));
+  if (detail.imported_scoresheet) {
+    const passage = hasRecordedPassageAssessment(detail);
+    const value = (score, maximum) => score == null ? "Not administered" : `${score}/${maximum}`;
+    return (
+      <div className="analyticsEvidence">
+        <p className="analyticsEvidenceEmpty">Scoresheet from {detail.previous_school}. Item-level responses were unavailable.</p>
+        <div className="analyticsEvidenceSummary">
+          <div><span>Profile</span><strong>{getRecordProfile(detail)}</strong></div>
+          <div><span>Letters</span><strong>{value(detail.task1_score, 10)}</strong></div>
+          <div><span>Words</span><strong>{value(detail.task2_score, 10)}</strong></div>
+          <div><span>Comprehension</span><strong>{value(detail.comprehension_score, 6)}</strong></div>
+          {passage && <>
+            <div><span>Correct words read</span><strong>{detail.words_read}</strong></div>
+            <div><span>Reading accuracy</span><strong>{detail.miscue_accuracy}%</strong></div>
+            <div><span>Correct words per minute</span><strong>{detail.wpm ?? "Not recorded"}</strong></div>
+            <div><span>Reading time</span><strong>{formatLearnerReadingTime(detail.timer_seconds)}</strong></div>
+            <div><span>Total miscues</span><strong>{detail.total_miscues ?? "Not recorded"}</strong></div>
+          </>}
+        </div>
+      </div>
+    );
+  }
   const miscues = detail.passage_miscues || [];
   const passageWords = String(detail.story_text || "").trim().split(/\s+/).filter(Boolean);
   const normalizedMiscues = miscues
@@ -552,7 +574,7 @@ function LearnerPeriodSummary({ periodResults }) {
     ["Correct words read", passageMeasure(saved => measure(saved.words_read))],
     ["Reading accuracy", passageMeasure(saved => saved.miscue_accuracy == null ? "Not recorded" : `${Number(saved.miscue_accuracy).toFixed(1)}%`)],
     ["Correct words per minute", passageMeasure(saved => (
-      saved.words_read != null && Number(saved.timer_seconds) > 0
+      saved.imported_scoresheet ? measure(saved.wpm) : saved.words_read != null && Number(saved.timer_seconds) > 0
         ? ((Number(saved.words_read) / Number(saved.timer_seconds)) * 60).toFixed(2)
         : "Not recorded"
     ))],
@@ -591,7 +613,6 @@ export function AnalyticsLearnerResultPanel({
   periodResults,
   period,
   onPeriodChange,
-  initialSummary = false,
   loading: loadingLearner,
   error: learnerError,
   section,
@@ -599,7 +620,7 @@ export function AnalyticsLearnerResultPanel({
   teacher,
   onPrintError,
 }) {
-  const [summary, setSummary] = useState(initialSummary);
+  const [summary, setSummary] = useState(true);
   const selected = periodResults.find(entry => entry.period === period);
   const result = selected?.result;
   const selectedAssessment = result?.is_completed ? result : null;

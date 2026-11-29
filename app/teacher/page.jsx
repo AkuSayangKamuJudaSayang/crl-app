@@ -16,6 +16,7 @@ import {buildScoresheetHeader,buildClassSummaryRows,SCORESHEET_GRID_WIDTHS,CLASS
 import {COMPARISON_OPTIONS,profileComparisonData,profileCountScale,summarizeProfilePeriod} from '../../lib/profileComparison.mjs';
 import ClassScopeSidebar from '../../components/ClassScopeSidebar';
 import AssessmentLibrary from '../../components/AssessmentLibrary';
+import { TeacherTransferees } from '../../components/Transferees';
 import ClassDialog from '../../components/ClassDialog';
 import ProfilePhotoEditor from '../../components/ProfilePhotoEditor';
 import RecordsPrintDialog from '../../components/RecordsPrintDialog';
@@ -804,6 +805,7 @@ export default function TeacherPage() {
     setAddLearnerOpen,
   ] = useState(false);
 
+  const [transfereesOpen, setTransfereesOpen] = useState(false);
   const [
     learnerForm,
     setLearnerForm,
@@ -7397,6 +7399,12 @@ export default function TeacherPage() {
 
         .multiLearnerModal { width: min(1120px, 96vw); }
         .multiLearnerBody { padding-top: 14px; }
+        .addLearnerHeaderActions { display:flex; gap:8px; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+        .addLearnerHeaderActions .toolbarButton { min-height:44px; }
+        @media (max-width:460px) {
+          .multiLearnerModal .modalHeader { flex-wrap:wrap; }
+          .addLearnerHeaderActions { margin-left:auto; }
+        }
         .modalHeaderHint { margin-top: 4px; color: #6b7789; font-size: 12px; }
         .bulkFormHeader { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: #46536b; font-size: 12px; }
         .bulkFormHeader strong { color: #1a2b4c; }
@@ -12363,20 +12371,9 @@ export default function TeacherPage() {
         }
         .conductContentsTile .bentoLabel { font-size:clamp(17px,1.7vw,26px); font-weight:700; }
         .conductContentsTile .bentoIcon { flex:none; }
-        .conductTransferHelp { width:min(100%,34rem); margin:8px 16px 8px auto; color:var(--crl-text); }
-        .conductTransferHelp summary {
-          width:fit-content; margin-left:auto; min-height:44px; box-sizing:border-box;
-          padding:10px 13px; border:1px solid var(--crl-line); border-radius:10px;
-          background:var(--crl-surface-2); color:var(--crl-text);
-          cursor:pointer; font:700 14px/1.5 Arial,sans-serif;
-        }
-        .conductTransferHelp > div { display:grid; gap:9px; padding:12px; font-size:14px; line-height:1.55; }
-        .conductTransferHelp p { margin:0; }
-        .incomingLearnerHint { margin:0; color:var(--crl-muted); font-size:14px; line-height:1.5; }
         @media(max-width:650px) {
           .conductAssessmentOverview { grid-template-columns:minmax(0,1fr); gap:12px; }
           .conductAssessmentOverview .conductContentsTile { min-height:76px; }
-          .conductTransferHelp { width:auto; max-width:100%; }
         }
         .teacherSecurityCard { padding:16px; }
         .teacherSecurityCard .securityCardTitle { margin-top:0; }
@@ -12819,13 +12816,6 @@ export default function TeacherPage() {
 
                     <div className="conductWorkspaceTools">
                       <TeacherOfflineSettings offline={isOffline} />
-                      <details className="conductTransferHelp">
-                        <summary>Learner transfers</summary>
-                        <div>
-                          <p><strong>Incoming learners.</strong> Choose their new class and use Add learner with their existing LRN. If they are still on another roster at this school, ask the Reading Coordinator to arrange the move first.</p>
-                          <p><strong>Outgoing learners.</strong> Export any results you need to keep. Select the learner, choose Archive selected, then select Learner transferred. Archives keep the original enrollment and results for 30 days after syncing.</p>
-                        </div>
-                      </details>
                     </div>
 
                     {learnersLoaded && (
@@ -13231,7 +13221,6 @@ export default function TeacherPage() {
                 periodResults={analyticsPeriodDetails}
                 period={analyticsPeriod}
                 onPeriodChange={setAnalyticsPeriod}
-                initialSummary={activeTab === "conduct"}
                 section={classCatalog.sections.find(item => item.id === analyticsLearnerSectionId)}
                 year={analyticsScope.year}
                 teacher={user}
@@ -13414,6 +13403,7 @@ export default function TeacherPage() {
         {addLearnerOpen && (
           <div
             className="modalOverlay"
+            inert={transfereesOpen ? true : undefined}
             onMouseDown={(event) => {
               if (event.target === event.currentTarget && !savingLearner) {
                 setAddLearnerOpen(false);
@@ -13425,19 +13415,22 @@ export default function TeacherPage() {
                 <div>
                   <h2>Add New Learners</h2>
                 </div>
-                <button
-                  type="button"
-                  className="closeButton"
-                  onClick={() => !savingLearner && setAddLearnerOpen(false)}
-                  disabled={savingLearner}
-                  aria-label="Close"
-                >
-                  ×
-                </button>
+                <div className="addLearnerHeaderActions">
+                  <button type="button" className="toolbarButton" disabled={savingLearner || !selectedClass}
+                    onClick={() => setTransfereesOpen(true)}>Add Transferees</button>
+                  <button
+                    type="button"
+                    className="closeButton"
+                    onClick={() => !savingLearner && setAddLearnerOpen(false)}
+                    disabled={savingLearner}
+                    aria-label="Close"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
 
               <div className="modalBody multiLearnerBody">
-                <p className="incomingLearnerHint">Use the learner’s existing LRN when enrolling a transferee. Earlier results stay with their original enrollment.</p>
                 <div className="bulkFormHeader">
                   <span>{learnerRows.length} row{learnerRows.length === 1 ? "" : "s"}</span>
                 </div>
@@ -13548,6 +13541,18 @@ export default function TeacherPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {transfereesOpen && addLearnerOpen && selectedClass && (
+          <TeacherTransferees
+            key={selectedClass.id}
+            section={selectedClass}
+            schoolYear={selectedYear?.label}
+            rosterVersion={classCatalog.roster_version ?? 0}
+            offline={isOffline}
+            onAdded={() => loadData(true)}
+            onClose={() => setTransfereesOpen(false)}
+          />
         )}
 
         {bulkDeleteConfirm && <ArchiveLearnersDialog user={user} rosterVersion={classCatalog.roster_version ?? 0} key={selectedLearnerIds.join(",")} learners={learners.filter(item => selectedLearnerIds.includes(Number(item.id)))} busy={Boolean(deletingProgress?.active && deletingProgress.sectionId === selectedSectionId)} onCancel={() => setBulkDeleteConfirm(false)} onConfirm={async confirmation => { const saved=await bulkDeleteLearners(true, confirmation); if(saved)setBulkDeleteConfirm(false); return saved; }} />}

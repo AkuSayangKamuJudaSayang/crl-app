@@ -1,5 +1,38 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-30.1 — Incoming transferee assignments
+
+Date: 30 November 2026, Asia/Manila.
+
+Reading coordinators can enter a transferee’s existing Grade 3 English
+scoresheets for individual periods and assign the learner to an active
+school year, section and teacher. The shared scoring rules calculate the
+reading profile, including the Part 1 stop rule. Teachers accept assigned
+transferees from Add learner → Add Transferees in the receiving class.
+Acceptance creates the enrollment and completed records together. Missing
+periods remain available for assessment. A prior scoresheet keeps the
+reported results and source without creating item-level evidence.
+
+Removed the former incoming-transfer help from Conduct Assessment and the
+Add learner form. Summary opens first in staff learner results. The
+enlarged timeline bar chart keeps its tooltips and drops its hover outline.
+
+Updated staff dashboards, the transfer API and scoring adapter, result
+views and exports, archive restoration, Prisma and the PWA shell (v144).
+The Supabase migration adds the school-scoped assignment table and
+scoresheet provenance to assessment metrics. Apply it before releasing
+the new app. Rolling the app back hides the intake workflow. Retain the
+additive database changes and avoid using pre-release exports for imported
+scoresheets because they expect item-by-item evidence.
+
+Clean installation, dependency audit with zero findings, assessment
+regressions and the production build passed. The transfer score
+verification covers score bands, stop rules, WPM and missing evidence.
+Synthetic PostgreSQL tests covered role and school isolation, stale
+assignments, failed-accept rollback, concurrent retry and the Excel
+scoresheet. Browser checks exercised the coordinator form on mobile
+and desktop. Production schema and scoped access were verified.
+
 ## CRL-2026-11-29.11 — Conduct layout, countdown and record exports
 
 Date: 29 November 2026, Asia/Manila.

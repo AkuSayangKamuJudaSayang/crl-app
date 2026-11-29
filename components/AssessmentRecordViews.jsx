@@ -642,12 +642,15 @@ export default function AssessmentRecordViews({onViewLearner,readOnly=false,reco
                                   const part1 = !done ? "" : total <= 0 ? "Full Refresher" : total <= 10 ? "Moderate Refresher" : total <= 16 ? "Light Refresher" : "Grade Ready";
                                   const passage = done && hasRecordedPassageAssessment(assessment);
                                   const seconds = Number(assessment.timer_seconds || 0);
+                                  const hasTiming = passage && (!assessment.imported_scoresheet || assessment.timer_seconds != null);
+                                  const wordScore = assessment.imported_scoresheet ? assessment.task2_score ?? "" : assessment.task2_score ?? 0;
+                                  const miscues = assessment.imported_scoresheet ? assessment.total_miscues ?? "" : assessment.total_miscues ?? 0;
                                   const profile = done ? getRecordProfile(assessment) : "";
                                   const cells = [learner.lrn, formatName(learner), learner.sex,
                                     done && assessment.date_administered ? new Date(assessment.date_administered).toLocaleDateString() : "",
-                                    done ? assessment.task1_score ?? 0 : "", done ? assessment.task2_score ?? 0 : "", done ? total : "", part1,
-                                    passage ? assessment.story_number ?? "" : "", passage ? assessment.total_miscues ?? 0 : "", passage ? getRecordWordsRead(assessment) : "",
-                                    passage ? Math.floor(Math.min(120,Math.max(0,Math.round(seconds))) / 60) : "", passage ? Math.min(120,Math.max(0,Math.round(seconds))) % 60 : "", passage ? assessment.wpm ?? "" : "",
+                                    done ? assessment.task1_score ?? 0 : "", done ? wordScore : "", done ? total : "", part1,
+                                    passage ? assessment.story_number ?? "" : "", passage ? miscues : "", passage ? getRecordWordsRead(assessment) : "",
+                                    hasTiming ? Math.floor(Math.min(120,Math.max(0,Math.round(seconds))) / 60) : "", hasTiming ? Math.min(120,Math.max(0,Math.round(seconds))) % 60 : "", passage ? assessment.wpm ?? "" : "",
                                     passage ? `${Math.round(Number(assessment.miscue_accuracy || 0))}%` : "", passage ? assessment.comprehension_score ?? 0 : "",
                                     passage ? assessment.experience_rating ?? "" : "", done ? assessment.observation_level ?? "" : "", profile];
                                   return <tr key={assessment.id}>{onViewLearner&&<td className="recordViewGutter" data-print-exclude><button type="button" onClick={()=>onViewLearner(learner)} aria-label={`View results for ${formatName(learner)}`}>View</button></td>}<td className="ssData ssNumber">{index + 1}</td>{cells.map((value,column)=><td key={column} className={`ssData ${column===0||column===1?"ssText":"ssCentered"} ${[7,18].includes(column)?`ssLevel ${profileClass(String(value))}`:""}`}>{value}</td>)}<td className="ssData ssCentered">{!readOnly && scoresheetMode === "edit" && done ? <input className="scoresheetInput scoresheetTextInput" type="text" maxLength={5000} value={scoresheetValue(assessment,"remarks")||""} aria-label={`Remarks for ${formatName(learner)}`} onChange={event=>updateScoresheetDraft(assessment,"remarks",event.target.value)} /> : assessment.remarks || ""}</td></tr>;

@@ -9,6 +9,7 @@ import { leaveStaffDashboard, useStaffSignOut } from '../../lib/useStaffSignOut'
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { CoordinatorTransferees } from '../../components/Transferees';
 import CoordinatorConsole from '../../components/CoordinatorConsole';
 import UnsavedChangesDialog from '../../components/UnsavedChangesDialog';
 import StaffApprovalRequests from '../../components/StaffApprovalRequests';
@@ -141,12 +142,13 @@ export default function AdminDashboard() {
   const visibleTeachers = filterTeachers(data?.teachers || [], search, teacherSort);
   const logout = async () => { setBusy(true);try { const response = await fetch("/api/access?role=reading_coordinator", { method: "POST", credentials: "include",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"}) });if (!response.ok) throw new Error("Unable to sign out.");leaveStaffDashboard("reading_coordinator", "/coordinator/login"); } catch(e) { setError(e.message);setBusy(false); } };
   return <div className={styles.root}><header className="admin-header"><a href="/coordinator" aria-label="Reading Coordinator home"><img src="/crl-app-logo.png" alt="CRL-App" width="160" height="64" /></a><div className="admin-header-actions"><PortalThemeToggle/><button className="admin-signout" onClick={() => { setError("");setConfirmation({title:"Sign out?",action:"sign_out"}); }} disabled={busy}>Sign out</button></div></header>
-    <nav className="admin-nav" aria-label="Reading Coordinator menu">{["Main", "Account approvals", "Logs", "Profile"].map(item => <button key={item} aria-current={tab === item ? "page" : undefined} onClick={() => { if(coordinatorDirty&&item!==tab){coordinatorRef.current?.warnIfInvalid();setPendingTab(item);return;}setTab(item);setNotice(""); }}>{item}</button>)}</nav>
+    <nav className="admin-nav" aria-label="Reading Coordinator menu">{["Main", "Transferees", "Account approvals", "Logs", "Profile"].map(item => <button key={item} aria-current={tab === item ? "page" : undefined} onClick={() => { if(coordinatorDirty&&item!==tab){coordinatorRef.current?.warnIfInvalid();setPendingTab(item);return;}setTab(item);setNotice(""); }}>{item}</button>)}</nav>
     <main className="admin-main"><div className="admin-title"><h1 className="admin-sr-only">{tab}</h1><button aria-busy={loading||overviewLoading} disabled={busy || loading || overviewLoading || coordinatorDirty} onClick={() => { coordinatorRef.current?.refresh();setError("");loadOverview().catch(e=>setError(e.message));void loadRows(); }}>{(loading||overviewLoading)&&<span className="admin-refresh-spinner" aria-hidden="true"/>}Refresh</button></div>
       {error && <p className="admin-error" role="alert">{error}</p>}{notice && <p className="admin-notice" role="status">{notice}</p>}
       {!data ? overviewLoading?<DashboardSkeleton label="Loading school workspace…" variant={({Codes:"admin-overview",Main:"coordination","Logs":"audit",Reports:"reports","Unlock requests":"unlock"})[tab]}/>:<section className="admin-section"><p role="alert">Unable to load the dashboard.</p><button onClick={()=>{setError("");void loadOverview().catch(e=>setError(e.message));}}>Retry</button></section> : <>{overviewLoading&&<DashboardSkeleton label="Refreshing school workspace…" variant="coordination"/>}<div style={{display:overviewLoading?'none':undefined}} inert={overviewLoading?true:undefined}>
         {tab === "Main" && <CoordinatorConsole ref={coordinatorRef} api={api} onDirtyChange={setCoordinatorDirty}/>}
         {pendingTab&&<UnsavedChangesDialog onSaveError={e=>coordinatorRef.current?.notifySaveError(e)} onSave={async()=>{await coordinatorRef.current.save();setTab(pendingTab);setPendingTab(null);setCoordinatorDirty(false);}} onKeepEditing={()=>setPendingTab(null)} onDiscard={()=>{coordinatorRef.current?.discard();setCoordinatorDirty(false);setTab(pendingTab);setPendingTab(null);}}/>}
+        {tab === "Transferees" && <CoordinatorTransferees />}
         {tab === "Profile" && <PortalProfile/>}
         {tab === "Account approvals" && <StaffApprovalRequests entries={data.signupRequests || []} busy={busy} reviewer="coordinator" onReview={async (id, decision) => {
           if (actionBusy.current) return false;

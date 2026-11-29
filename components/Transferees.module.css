@@ -1,0 +1,116 @@
+.workspace, .form, .inbox, .confirm {
+  color: var(--crl-text, #1b2940);
+  font: 16px/1.5 Arial, sans-serif;
+}
+.workspace {
+  background: var(--crl-surface, #fff);
+  border: 1px solid var(--crl-line, #d7e1ee);
+  padding: clamp(16px, 3vw, 30px);
+  border-radius: 18px;
+  display: grid;
+  gap: 16px;
+}
+.header, .listHeading, .card, .actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--crl-line, #d7e1ee);
+}
+.header h2, .learnerInfo h3, .listHeading h3, .header p, .learnerInfo p, .fields p {
+  margin: 0;
+}
+.header h2 { font-size: clamp(22px, 3vw, 28px); }
+.learnerInfo h3 { font-size: 18px; margin-bottom: 3px; }
+.header p, .learnerInfo p, .destination, .fields p, .empty {
+  color: var(--crl-muted, #51637c);
+}
+.destination { margin: 12px 0 0; }
+.learnerInfo, .card > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.card {
+  border: 1px solid var(--crl-line, #d7e1ee);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--crl-surface, #fff);
+}
+.periodTags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.periodTags span {
+  background: var(--crl-surface-2, #edf2f8);
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.periodTags strong { margin-right: 3px; }
+.button, .primary, .withdraw {
+  border: 1px solid var(--crl-line, #c8d5e4);
+  background: var(--crl-surface-2, #edf2f8);
+  color: var(--crl-text, #24344c);
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 140ms ease;
+}
+.primary { color: white; background: #275383; border-color: #275383; }
+.withdraw { color: #a3343b; background: #fff2f2; border-color: #e7c5c5; }
+.button:enabled:hover, .primary:enabled:hover, .withdraw:enabled:hover { filter: brightness(.94); }
+.button:disabled, .primary:disabled, .withdraw:disabled { opacity: .55; cursor: default; }
+.button:focus-visible, .primary:focus-visible, .withdraw:focus-visible {
+  outline: 2px solid #4987c5;
+  outline-offset: 2px;
+}
+.empty, .error, .notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+}
+.empty { border: 1px dashed var(--crl-line, #c8d5e4); }
+.error { color: #922d37; background: #fcecef; }
+.notice { color: #22583d; background: #e8f4ed; }
+.form, .inbox, .confirm { display: grid; gap: 16px; }
+.form .fields, .scoreCard { margin: 0; min-width: 0; }
+.form .fields { border: 0; padding: 0; }
+.form legend { font-weight: 700; font-size: 17px; padding: 0; }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.full { grid-column: 1 / -1; }
+.form .formGrid label, .form .check { display: flex; margin: 0; gap: 5px; font-weight: 600; }
+.form .formGrid label { flex-direction: column; }
+.form .formGrid small { color: var(--crl-muted, #51637c); font-size: 13px; font-weight: 400; }
+.form .formGrid input, .form .formGrid select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--crl-line, #c8d5e4);
+  color: inherit;
+  background: var(--crl-surface, #fff);
+  border-radius: 8px;
+  font: inherit;
+}
+.form .check { flex-direction: row; align-items: center; min-height: 38px; gap: 8px; }
+.check input { width: 17px; height: 17px; accent-color: #275383; }
+.scoreCards { display: grid; gap: 10px; margin-top: 9px; }
+.scoreCard {
+  border: 1px solid var(--crl-line, #c8d5e4);
+  padding: 5px 12px 12px;
+  border-radius: 10px;
+}
+.scoreCard legend { padding: 0 5px; }
+.form p.preview { margin-top: 12px; }
+.preview strong { color: var(--crl-text, #1b2940); margin-left: 6px; }
+.form > .actions, .inbox > .actions, .confirm .actions { justify-content: flex-end; }
+.confirm p { margin: 0; }
+@media (max-width: 540px) {
+  .formGrid { grid-template-columns: minmax(0, 1fr); }
+  .card { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button, .primary, .withdraw { transition: none; }
+}

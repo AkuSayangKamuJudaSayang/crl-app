@@ -982,8 +982,7 @@ html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualEx
 /* The chart marks and the enlargement action are independent controls. */
 .analyticsProgressPanel [data-enlarge="true"] { cursor: pointer; }
 @media (hover: hover) {
-  :is(.analyticsPeriodGroup,.analyticsMobilePeriodCard)[data-enlarge="true"]:hover,
-  .analyticsEnlargedChartPlot:hover { outline: 1px solid #000; }
+  :is(.analyticsPeriodGroup,.analyticsMobilePeriodCard)[data-enlarge="true"]:hover { outline: 1px solid #000; }
 }
 .analyticsProgressPanel .analyticsEnlargeButton {
   justify-self: center;

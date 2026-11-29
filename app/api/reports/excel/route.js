@@ -1,3 +1,4 @@
+import { transferAssessmentFields } from "../../../../lib/transferScoresheet.mjs";
 import { assessmentRecordDisposition, assessmentRecordFilename } from "../../../../lib/assessmentRecordFilename.mjs";
 import {withSchoolScope} from '../../../../lib/prisma';
 import { requireClass } from "../../../../lib/classWorkspaces";
@@ -135,25 +136,27 @@ function getTimerSeconds(session) {
 }
 
 function calculateRow(session, index) {
+  const transfer = transferAssessmentFields(session.sessionMetrics);
+  const imported = transfer.imported_scoresheet;
   const letters = session.letterResults || [];
   const words = session.wordResults || [];
   const miscues = session.passageMiscues || [];
   const comprehension = session.comprehensionResults || [];
 
-  const task1Score = letters.filter((result) => Boolean(result.isCorrect)).length;
+  const task1Score = imported ? session.sessionMetrics.task1Score : letters.filter((result) => Boolean(result.isCorrect)).length;
   const task2Score =
-    words.length > 0
+    imported ? transfer.task2_score : words.length > 0
       ? words.filter((result) => Boolean(result.isCorrect)).length
       : null;
 
   const totalScore = task1Score + (task2Score || 0);
   const part1 = calculatePart1Level(totalScore);
 
-  const totalMiscues = miscues.length;
+  const totalMiscues = imported ? transfer.total_miscues : miscues.length;
   const timerSeconds = getTimerSeconds(session);
 
-  const passageWasAdministered = totalScore > 10 && timerSeconds !== null;
-  const wordsRead = passageWasAdministered
+  const passageWasAdministered = imported ? transfer.words_read !== null : totalScore > 10 && timerSeconds !== null;
+  const wordsRead = imported ? transfer.words_read : passageWasAdministered
     ? Math.max(0, PASSAGE_WORD_COUNT - totalMiscues)
     : null;
 
@@ -166,16 +169,16 @@ function calculateRow(session, index) {
   const seconds = timerSeconds !== null ? timerSeconds % 60 : null;
 
   const wpm =
-    passageWasAdministered && timerSeconds > 0
+    imported ? transfer.wpm : passageWasAdministered && timerSeconds > 0
       ? Number((wordsRead / (timerSeconds / 60)).toFixed(2))
       : null;
 
-  const comprehensionScore = passageWasAdministered
+  const comprehensionScore = imported ? transfer.comprehension_score : passageWasAdministered
     ? comprehension.filter((result) => Boolean(result.isCorrect)).length
     : null;
 
   const readingProfile =
-    totalScore <= 10
+    imported ? session.overallClassification : totalScore <= 10
       ? "Low Emerging Reader"
       : calculateReadingProfile(readingPercent, comprehensionScore);
 

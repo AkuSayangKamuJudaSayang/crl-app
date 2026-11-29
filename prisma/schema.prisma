@@ -109,6 +109,7 @@ model AccountUnlockRequest {
 
 model School {
   users User[]
+  transferees Transferee[]
  id String @id @db.VarChar(6)
  name String @db.VarChar(150)
  isActive Boolean @default(true) @map("is_active")
@@ -195,6 +196,7 @@ model ClassSection {
   teacher User @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   schoolYear SchoolYear @relation(fields: [schoolYearId, teacherId], references: [id, teacherId], onDelete: Cascade, map: "class_sections_year_owner_fkey")
   learners Learner[]
+  transferees Transferee[]
   @@unique([id, teacherId])
   @@index([schoolSectionId])
   @@index([schoolYearId, nameKey])
@@ -227,6 +229,25 @@ model ClassArchive {
   @@index([teacherId, createdAt])
   @@index([expiresAt])
   @@map("class_archives")
+}
+
+model Transferee {
+  id             String       @id @default(uuid()) @db.Uuid
+  schoolId       String       @map("school_id") @db.VarChar(6)
+  classSectionId String       @map("class_section_id") @db.Uuid
+  teacherId      Int          @map("teacher_id")
+  startYear      Int          @map("start_year")
+  lrn            String?      @db.VarChar(12)
+  details        Json         @default("{}")
+  revision       Int          @default(0)
+  acceptedAt     DateTime?    @map("accepted_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classSection   ClassSection @relation(fields: [classSectionId, teacherId], references: [id, teacherId], onDelete: Cascade)
+
+  @@unique([schoolId, startYear, lrn])
+  @@index([classSectionId, teacherId, acceptedAt])
+  @@map("transferees")
 }
 
 model Learner {
@@ -354,6 +375,7 @@ model SessionMetrics {
   miscueAccuracy     Decimal  @default(100.00) @map("miscue_accuracy") @db.Decimal(5, 2)
   comprehensionScore Int      @default(0) @map("comprehension_score")
   timerSeconds       Int?     @map("timer_seconds")
+  transferScoresheet Json     @default("{}") @map("transfer_scoresheet")
   classificationLabel String?  @map("classification_label") @db.VarChar(100)
   experienceRating   Int?     @map("experience_rating")
   observationLevel   Int?     @map("observation_level")
