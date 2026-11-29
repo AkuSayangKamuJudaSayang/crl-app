@@ -2,6 +2,7 @@
 
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
+import {linePath,profileLineData} from '../lib/profileComparison.mjs';
 
 const PROFILE_DESCRIPTIONS = {
   'Low Emerging Reader': 'Recognizes most letters and sounds, but reads Grade 3 or simpler words slowly, one sound or syllable at a time.',
@@ -20,6 +21,10 @@ export function useProfileChartDetails() {
   const close = () => {
     keep();
     setActive(null);
+  };
+  const showBar = (anchor,period,profile) => {
+    keep();
+    setActive({anchor,period,profiles:[profile],hoverOnly:true});
   };
   const leave = () => {
     keep();
@@ -42,9 +47,10 @@ export function useProfileChartDetails() {
     };
     const escape = event => {
       if (event.key !== 'Escape') return;
+      dismiss();
+      if (active.hoverOnly) return;
       event.preventDefault();
       event.stopPropagation();
-      dismiss();
     };
     document.addEventListener('pointerdown',outside);
     document.addEventListener('keydown',escape,true);
@@ -54,17 +60,37 @@ export function useProfileChartDetails() {
     };
   },[active]);
 
-  return {active,show,leave,keep,close};
+  return {active,show,showBar,leave,keep,close};
+}
+
+const profileChartLabel = (period,profiles) => `${period}. ${profiles.map(profile => `${profile.label}: ${quantityLabel(profile)}`).join('. ')}`;
+const profileChartDescription = profiles => profiles.map(profile => PROFILE_DESCRIPTIONS[profile.label]).join(' ');
+
+export function ProfileChartBar({period,profile,details,onExpand,color,value}) {
+  const props = {
+    className:'analytics2dBar',
+    style:{'--bar-color':color},
+    'aria-label':profileChartLabel(period,[profile]),
+    'aria-description':profileChartDescription([profile]),
+    onPointerEnter:event => {
+      if (event.pointerType === 'mouse') details.showBar(event.currentTarget,period,profile);
+    },
+    onPointerLeave:details.close,
+  };
+  return <>
+    <span className="analyticsBarValue" aria-hidden="true">{value}</span>
+    {onExpand ? <button {...props} type="button" onClick={onExpand} />
+      : <span {...props} role="img" />}
+  </>;
 }
 
 export function ProfileChartMark({period,profiles,details,className,style,children}) {
-  const label = profiles.map(profile => `${profile.label}: ${quantityLabel(profile)}`).join('. ');
   return <button
     type="button"
     className={className}
     style={style}
-    aria-label={`${period}. ${label}`}
-    aria-description={profiles.map(profile => PROFILE_DESCRIPTIONS[profile.label]).join(' ')}
+    aria-label={profileChartLabel(period,profiles)}
+    aria-description={profileChartDescription(profiles)}
     onPointerEnter={event => {
       if (event.pointerType === 'mouse') details.show(event.currentTarget,period,profiles);
     }}
@@ -84,6 +110,7 @@ export function ProfileChartDetails({details,color}) {
   useLayoutEffect(() => {
     const hint = hintRef.current;
     if (!anchor || !hint) return;
+    const viewport = anchor.closest('.analyticsLineViewport');
     const controls = anchor.closest('.analyticsProgressPanel')?.querySelector('.analyticsProgressTools')
       || anchor.closest('.analyticsChartDialog')?.querySelector('.analyticsChartDialogHead');
     const place = () => {
@@ -98,7 +125,9 @@ export function ProfileChartDetails({details,color}) {
       const top = above >= topLimit ? above : target.bottom + gap;
       hint.style.left = `${Math.max(gap,Math.min(left,viewportWidth - hint.offsetWidth - gap))}px`;
       hint.style.top = `${Math.max(topLimit,Math.min(top,bottomLimit - hint.offsetHeight))}px`;
-      hint.style.visibility = anchor.isConnected && target.bottom > topLimit && target.top < bottomLimit
+      const clip = viewport?.getBoundingClientRect();
+      const visibleHorizontally = !clip || (target.right > clip.left && target.left < clip.right);
+      hint.style.visibility = anchor.isConnected && visibleHorizontally && target.bottom > topLimit && target.top < bottomLimit
         ? 'visible' : 'hidden';
     };
     place();
@@ -110,10 +139,10 @@ export function ProfileChartDetails({details,color}) {
     };
   },[anchor]);
   if (!details.active) return null;
-  const {period,profiles} = details.active;
+  const {period,profiles,hoverOnly} = details.active;
 
   return createPortal(<div
-    className="analyticsProfileHint"
+    className={`analyticsProfileHint${hoverOnly ? " analyticsProfileHintBar" : ""}`}
     role="tooltip"
     ref={hintRef}
     onPointerEnter={details.keep}
@@ -129,64 +158,61 @@ export function ProfileChartDetails({details,color}) {
   </div>,document.body);
 }
 
-export const LINE_PATTERNS = [undefined,'7 4','2 4','9 3 2 3','13 5'];
-
-export function AnalyticsProfileLines({comparison,mode,details,color}) {
-  const {selected,rows,max,ticks} = comparison;
+export function AnalyticsProfileLines({comparison,mode,grouping,details,color}) {
+  const {points,series,max,ticks} = profileLineData(comparison,mode,grouping);
   const byPercent = mode === 'percent';
-  const scaleMax = byPercent ? 100 : max;
-  const plotTicks = byPercent ? [0,25,50,75,100] : ticks;
-  const xAt = index => 100 * index / Math.max(1,selected.length - 1);
-  const series = rows.map(row => ({
-    label:row.label,
-    points:row.values.map((value,index) => {
-      if (!value.assessed) return null;
-      const percent = Math.round(100 * value.count / selected[index].total);
-      return {label:row.label,count:value.count,percent,x:xAt(index),y:100 - 100 * (byPercent ? percent : value.count) / scaleMax};
-    }),
-  }));
+  const xAt = index => 100 * index / Math.max(1,points.length - 1);
+  const axisLabel = tick => `${tick}${byPercent ? '%' : ''}`;
 
-  return <div className="analyticsLineChart" role="region" aria-label="Reading profile line graph by assessment period">
-    <div className="analyticsLineAxis" aria-hidden="true">
-      {plotTicks.map(tick => <span key={tick} style={{bottom:`${100 * tick / scaleMax}%`}}>{tick}{byPercent && '%'}</span>)}
-    </div>
-    <div className="analyticsLineField">
-      <div className="analyticsLinePlot">
-        <svg className="analyticsLineDrawing" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {plotTicks.map(tick => <line className="analyticsLineGrid" key={tick} x1="0" x2="100" y1={100 - 100 * tick / scaleMax} y2={100 - 100 * tick / scaleMax} />)}
-          {series.map(({label,points},index) => <path
-            key={label}
-            d={points.map((point,i) => point ? `${points[i - 1] ? 'L' : 'M'} ${point.x} ${point.y}` : '').join(' ')}
-            fill="none"
-            stroke={color(label)}
-            strokeDasharray={LINE_PATTERNS[index]}
-            vectorEffect="non-scaling-stroke"
-          />)}
-        </svg>
-        {selected.map(({period},index) => {
-          const groups = new Map();
-          for (const {points} of series) {
-            const point = points[index];
-            if (!point) continue;
-            const group = groups.get(point.y) || [];
-            group.push(point);
-            groups.set(point.y,group);
-          }
-          return [...groups].map(([y,profiles]) => <ProfileChartMark
-            key={`${period}-${y}`}
-            period={period}
-            profiles={profiles}
-            details={details}
-            className="analyticsLinePoint"
-            style={{left:`${xAt(index)}%`,top:`${y}%`}}
-          ><span aria-hidden="true" style={{background:color(profiles[0].label)}}>{profiles.length > 1 ? profiles.length : null}</span></ProfileChartMark>);
-        })}
+  // Draw each real observation. Sample only the visible axis labels when dates are dense.
+  const labelIndices = count => new Set(Array.from({length:Math.min(count,points.length)},(_,i) =>
+    Math.round(i * (points.length - 1) / Math.max(1,count - 1))));
+  const desktopLabels = points.length <= 6 ? new Set(points.keys()) : labelIndices(6);
+  const scrollable = points.length > 7;
+  const mobileLabels = scrollable ? desktopLabels : points.length <= 3 ? new Set(points.keys()) : labelIndices(3);
+
+  return <div className="analyticsLineViewport" data-scrollable={scrollable}
+    tabIndex={scrollable ? 0 : undefined} role="region"
+    aria-label={`Reading profile line graph by ${grouping === 'dates' ? 'assessment date' : 'assessment period'}`}>
+    <div className="analyticsLineChart" style={{'--line-width':scrollable ? `${points.length * 32 + 100}px` : undefined}}>
+      <div className="analyticsLineAxis" aria-hidden="true">
+        {ticks.map(tick => <span key={tick} style={{bottom:`${100 * tick / max}%`}}>{axisLabel(tick)}</span>)}
       </div>
-      <div className="analyticsLinePeriods">
-        {selected.map(({period,total},index) => <div key={period} style={{left:`${xAt(index)}%`}}>
-          <strong>{period}</strong>
-          <small>{total ? `${total} assessed` : 'Not assessed'}</small>
-        </div>)}
+      <div className="analyticsLineField">
+        <div className="analyticsLinePlot">
+          <svg className="analyticsLineDrawing" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {ticks.map(tick => <line className="analyticsLineGrid" key={tick} x1="0" x2="100" y1={100 - 100 * tick / max} y2={100 - 100 * tick / max} />)}
+            {series.map(({label,points}) => <path key={label} d={linePath(points,point => `${point.x} ${point.y}`)}
+              fill="none" stroke={color(label)} vectorEffect="non-scaling-stroke" />)}
+          </svg>
+          {points.map(({period,label},index) => {
+            const groups = new Map();
+            for (const row of series) {
+              const point = row.points[index];
+              if (!point) continue;
+              const group = groups.get(point.y) || [];
+              group.push(point);
+              groups.set(point.y,group);
+            }
+            return [...groups].map(([y,profiles]) => <ProfileChartMark
+              key={`${index}-${y}`}
+              period={label === period ? period : `${period} · ${label}`}
+              profiles={profiles}
+              details={details}
+              className="analyticsLinePoint"
+              style={{left:`${xAt(index)}%`,top:`${y}%`}}
+            ><span aria-hidden="true" style={{background:color(profiles[0].label)}}>{profiles.length > 1 ? profiles.length : null}</span></ProfileChartMark>);
+          })}
+        </div>
+        <div className="analyticsLinePeriods">
+          {points.map(({label,period,total},index) => {
+            if (!desktopLabels.has(index) && !mobileLabels.has(index)) return null;
+            return <div key={index} data-mobile-label={mobileLabels.has(index)} data-desktop-label={desktopLabels.has(index)} style={{left:`${xAt(index)}%`}}>
+              <strong>{label}</strong>
+              <small>{label !== period ? period : total ? `${total} assessed` : 'Not assessed'}</small>
+            </div>;
+          })}
+        </div>
       </div>
     </div>
   </div>;

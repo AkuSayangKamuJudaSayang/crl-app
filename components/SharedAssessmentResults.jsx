@@ -5,11 +5,11 @@ import WorkspaceLoading from './WorkspaceLoading';
 import {getStoryQuestions} from '../lib/storyComprehension.mjs';
 import {getPossibleStoryAnswer} from '../lib/storyAnswerGuides.mjs';
 import {formatName,getRecordProfile,hasRecordedPassageAssessment,READING_PROFILE_LABELS} from '../lib/recordViewModel.mjs';
-import {COMPARISON_OPTIONS,profileComparisonData,profileCountScale} from '../lib/profileComparison.mjs';
+import {COMPARISON_OPTIONS,profileComparisonData,profileGraphScale,READING_PROFILE_COLORS} from '../lib/profileComparison.mjs';
 import {printAssessmentElement,CLEAN_PRINT_HINT} from '../lib/printRecords';
 import {canPrintIndividualResult,buildIndividualLearnerReport,createIndividualLearnerReport,INDIVIDUAL_REPORT_PRINT_CSS} from '../lib/individualLearnerReport.mjs';
 import {countLearnerMiscues, formatLearnerReadingTime, learnerPeriodProfile, learnerPeriodStatus} from '../lib/learnerPeriodResults.mjs';
-import {AnalyticsProfileLines,LINE_PATTERNS,ProfileChartDetails,ProfileChartMark,useProfileChartDetails} from './ReadingProfileChartMarks';
+import {AnalyticsProfileLines,ProfileChartDetails,ProfileChartBar,useProfileChartDetails} from './ReadingProfileChartMarks';
 import './AssessmentResults.css';
 const PERIODS=["BoSY","MoSY","EoSY"];
 const PERIOD_MEANINGS = {
@@ -17,13 +17,7 @@ const PERIOD_MEANINGS = {
   MoSY: "Middle of School Year",
   EoSY: "End of School Year",
 };
-const READING_PROFILE_COLORS = {
-  "Low Emerging Reader": "#9b2e22",
-  "High Emerging Reader": "#c0392b",
-  "Developing Reader": "#a9762f",
-  "Transitioning Reader": "#1a2b4c",
-  "Reading At Grade Level": "#3e7a5e",
-};const ANALYTICS_REVIEW_QUESTIONS = {
+const ANALYTICS_REVIEW_QUESTIONS = {
   para: [
     "What must Para look for?",
     "What time or part of the day is it?",
@@ -77,18 +71,15 @@ function analyticsMiscueStyle(type) {
   };
 }
 
-function AnalyticsPeriodBars({ period, mode, maxCount, details }) {
+function AnalyticsPeriodBars({ period, mode, maxCount, details, onExpand }) {
+  const scale = profileGraphScale(maxCount,mode).max;
   return (
     <div className="analyticsBarCluster">
-      {period.profiles.map((profile) => {
+      {period.profiles.map(profile => {
         const value = mode === "percent" ? profile.percent : profile.count;
-        const height = mode === "percent" ? profile.percent : (profile.count / maxCount) * 100;
-
-        return <div key={profile.label} className="analyticsBarColumn" style={{"--bar-height": `${height}%`}}>
-          <ProfileChartMark className="analyticsBarButton" period={period.period} profiles={[profile]} details={details}>
-            <span className="analyticsBarValue" aria-hidden="true">{value}{mode === "percent" && "%"}</span>
-            <span className="analytics2dBar" aria-hidden="true" style={{"--bar-color":readingProfileColor(profile.label)}} />
-          </ProfileChartMark>
+        return <div key={profile.label} className="analyticsBarColumn" style={{"--bar-height": `${value / scale * 100}%`}}>
+          <ProfileChartBar period={period.period} profile={profile} details={details} onExpand={onExpand}
+            color={readingProfileColor(profile.label)} value={mode === "percent" ? `${value}%` : value} />
         </div>;
       })}
     </div>
@@ -102,14 +93,14 @@ function readingProfileColor(label) {
     "Reading At Grade Level": "grade",
   }[label];
   const fallback = READING_PROFILE_COLORS[label] || "#1a2b4c";
-  return token ? `var(--crl-profile-${token}, ${fallback})` : fallback;
+  return token ? `var(--analytics-profile-${token}, var(--crl-profile-${token}, ${fallback}))` : fallback;
 }
 
 function AnalyticsChartScale({ mode, maxCount }) {
-  const ticks=mode==="percent"?[100,75,50,25,0]:profileCountScale(maxCount).ticks.slice().reverse();
+  const {ticks} = profileGraphScale(maxCount,mode);
   return (
     <div className="analyticsChartScale" aria-hidden="true">
-      {ticks.map((tick) => (
+      {ticks.slice().reverse().map((tick) => (
         <span key={tick}>
           {mode === "percent" ? `${tick}%` : tick}
         </span>
@@ -118,10 +109,11 @@ function AnalyticsChartScale({ mode, maxCount }) {
   );
 }
 
-function AnalyticsChartTypeIcon({type}) {
+export function AnalyticsChartTypeIcon({type}) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M3 3v18h18" />
-    {type === "bar" ? <path d="M8 17v-5m5 5V7m5 10v-7" /> : <path d="m7 16 4-5 4 2 5-7" />}
+    {type !== "line" && <path d="M8 17v-5m5 5V7m5 10v-7" />}
+    {type !== "bar" && <path d="m7 14 4-5 4 2 5-7" />}
   </svg>;
 }
 
@@ -135,6 +127,8 @@ export function ReadingProfileProgressChart({
   singleGraph = false,
   selection = 'all',
   onSelectionChange,
+  lineGrouping = 'dates',
+  onLineGroupingChange,
 }) {
   const [type,setType] = useState("bar");
   const details = useProfileChartDetails();
@@ -142,7 +136,7 @@ export function ReadingProfileProgressChart({
   const chartPeriods = comparison.selected;
   const visiblePeriods = chartPeriods.filter(period => !focus || period.period === focus);
   const selected = COMPARISON_OPTIONS.some(option => option.value === selection) ? selection : 'all';
-  const maxCount = focus ? profileComparisonData(visiblePeriods).max : comparison.max;
+  const maxCount = Math.max(1,...visiblePeriods.flatMap(period => period.profiles.map(profile => profile.count)));
 
   function expand(event,period) {
     event.stopPropagation();
@@ -192,9 +186,17 @@ export function ReadingProfileProgressChart({
               onSelectionChange?.(option.value);
             }}>{option.label}</button>)}
         </div>
+        {type === "line" && <div className="analyticsComparisonSwitch analyticsLineGrouping" role="group" aria-label="Line graph points">
+          {[["dates","Assessment dates"],["periods","Period totals"]].map(([value,label]) =>
+            <button key={value} type="button" className={lineGrouping === value ? "active" : ""}
+              aria-pressed={lineGrouping === value} onClick={() => { details.close(); onLineGroupingChange?.(value); }}>{label}</button>)}
+        </div>}
       </div>
 
-      {type === "line" ? <AnalyticsProfileLines comparison={comparison} mode={mode} details={details} color={readingProfileColor} /> :
+      {type === "line" ? <>
+        {lineGrouping === "dates" && <p className="analyticsDateNote">Each date shows results recorded so far in its assessment period.</p>}
+        <AnalyticsProfileLines comparison={comparison} mode={mode} grouping={lineGrouping} details={details} color={readingProfileColor} />
+      </> :
         <>
           <div className="analyticsChartScroller analyticsDesktopChart" role="region" aria-label="Reading profile graph by assessment period">
             <div className="analyticsChartCanvas">
@@ -203,7 +205,7 @@ export function ReadingProfileProgressChart({
                 {visiblePeriods.map(period => <div className={`analyticsPeriodGroup${focus ? " focused" : ""}`}
                   key={period.period} role="group" aria-label={PERIOD_MEANINGS[period.period]} data-enlarge={period.total > 0}
                   onClick={event => expand(event,period)}>
-                  {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} />
+                  {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} onExpand={event => expand(event,period)} />
                     : <div className="analyticsUnassessed" role="status">Not assessed yet</div>}
                   {period.total > 0 ? <button type="button" className="analyticsEnlargeButton" aria-haspopup="dialog"
                     aria-label={`Enlarge ${period.period}, ${PERIOD_MEANINGS[period.period]} chart`}
@@ -225,7 +227,7 @@ export function ReadingProfileProgressChart({
               </span>
               <div className="analyticsMobileChartPlot">
                 <AnalyticsChartScale mode={mode} maxCount={maxCount} />
-                {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} />
+                {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} onExpand={event => expand(event,period)} />
                   : <div className="analyticsUnassessed" role="status">Not assessed yet</div>}
               </div>
               {period.total > 0 && <button type="button" className="analyticsEnlargeButton analyticsMobileChartAction"
@@ -236,9 +238,9 @@ export function ReadingProfileProgressChart({
         </>}
 
       <div className="analyticsLegend">
-        {READING_PROFILE_LABELS.map((label,index) => <span key={label}>
+        {READING_PROFILE_LABELS.map(label => <span key={label}>
           {type === "line" ? <svg aria-hidden="true" viewBox="0 0 25 11">
-            <path d="M0 5.5H25" fill="none" stroke={readingProfileColor(label)} strokeWidth="2.5" strokeDasharray={LINE_PATTERNS[index]} />
+            <path d="M0 5.5H25" fill="none" stroke={readingProfileColor(label)} strokeWidth="2.5" />
           </svg> : <span style={{background:readingProfileColor(label)}} />}{label}
         </span>)}
       </div>
@@ -275,12 +277,12 @@ export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
     };
   }, []);
   if (!period) return null;
-  const maxCount = profileCountScale(Math.max(
+  const maxCount = Math.max(
     1,
     ...(Array.isArray(periods) ? periods : []).flatMap((item) =>
       item.profiles.map((profile) => profile.count)
     )
-  )).max;
+  );
 
   return (
     <div

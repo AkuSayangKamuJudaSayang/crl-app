@@ -1,5 +1,34 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.8 — Analytics chart details, printing and export
+
+Date: 29 November 2026, Asia/Manila.
+
+Enlarged bars now use the same chart styling as the main chart. Selecting
+a bar or its period opens the enlarged view. Bar tooltips appear on hover
+and close as the pointer leaves. Period links use plain text. High Emerging
+uses purple and line series use solid strokes. The axes use ten-unit
+percentage ticks and ten-learner steps for ordinary class sizes.
+
+The line graph can use period totals or assessed dates. Each available
+date shows the cumulative results for that assessment period. A period
+with undated completed results uses its complete total. Print and Export
+Analytics offer bar, line, or both. The export is a single self-contained
+HTML report with the selected graphs and the summary figures.
+
+Updated the shared graphs and styling, teacher and coordinator analytics,
+comparison and date grouping, report actions and renderer, regression
+checks, and PWA shell v140. The release targets GitHub main and Railway
+production. No database migration, dependency change, or data conversion
+is required. The prior release can be restored without changing records.
+
+Clean install, zero-finding dependency audit, full assessment regression
+suite, and production build passed. Browser checks at 320, 430, 800, and
+1440 pixels used synthetic records and covered bar heights, hover and
+tap behavior, the date plot with internal scrolling, axes, print preview,
+and one-file downloads. The combined exported report printed to two
+A4 landscape pages.
+
 ## CRL-2026-11-29.7 — Dashboard shortcuts and reading profile graphs
 
 Date: 29 November 2026, Asia/Manila.

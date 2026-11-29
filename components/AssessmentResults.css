@@ -161,50 +161,44 @@
           flex: 0 1 46px;
           min-width: 0;
         }
-        :is(.analyticsRedesign,.sharedAssessmentResults) .analyticsBarButton {
+        :is(.analyticsProgressPanel,.analyticsChartDialog) .analytics2dBar {
           position: absolute;
-          inset: auto 0 0;
+          inset-inline: 9%;
+          bottom: 0;
           display: block;
           box-sizing: border-box;
-          width: 100%;
-          height: calc(max(2px,var(--bar-height)) + 20px);
+          width: 82%;
+          height: max(2px,var(--bar-height));
           min-height: 0;
           padding: 0;
           border: 0;
-          border-radius: 5px;
-          background: transparent;
-          color: inherit;
-          font: inherit;
-          overflow: visible;
-          cursor: pointer;
+          border-radius: 5px 5px 0 0;
+          background: var(--bar-color);
           transform: none;
-          transition: none;
+          transition: filter .16s ease;
         }
-        .analyticsBarButton:focus-visible {
+        :is(.analyticsProgressPanel,.analyticsChartDialog) button.analytics2dBar {
+          cursor: pointer;
+        }
+        :is(.analyticsProgressPanel,.analyticsChartDialog) .analytics2dBar:is(:hover,:focus-visible) {
+          background: var(--bar-color);
+          filter: brightness(1.15);
+          transform: none;
+        }
+        .analytics2dBar:focus-visible {
           outline: 2px solid var(--crl-blue,#416fa7);
           outline-offset: 2px;
         }
         .analyticsBarValue {
           position: absolute;
-          inset: 0 0 auto;
+          inset-inline: 0;
+          bottom: calc(max(2px,var(--bar-height)) + 4px);
           text-align: center;
           color: var(--crl-text);
           font-size: clamp(10px,1.15vw,13px);
           font-weight: 800;
           pointer-events: none;
         }
-        :is(.analyticsRedesign,.sharedAssessmentResults) .analytics2dBar {
-          position: absolute;
-          inset-inline: 9%;
-          bottom: 0;
-          box-sizing: border-box;
-          min-height: 2px;
-          background: var(--bar-color);
-          border-radius: 5px 5px 0 0;
-          pointer-events: none;
-          height: calc(100% - 20px);
-        }
-        .analyticsBarButton:is(:hover,:focus-visible) .analytics2dBar { filter: brightness(1.17); }
 
         .analyticsLegend {
           display: flex;
@@ -933,7 +927,6 @@
             animation: none;
           }
           .analytics2dBar,
-          .analyticsBarButton,
           .analyticsBarValue,
           .analyticsLearnerRow,
           .analyticsMobilePeriodCard,
@@ -958,10 +951,6 @@ html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualEx
 @media(hover:hover) and (pointer:fine){html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualPrintButton:hover:enabled,html .sharedAssessmentResults .analyticsIndividualPrint button.individualPrintButton:hover:enabled{background:#624096!important;border-color:#624096!important}html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualExportButton:hover:enabled,html .sharedAssessmentResults .analyticsIndividualPrint button.individualExportButton:hover:enabled{background:#20623f!important;border-color:#20623f!important}}
 /* The chart marks and the enlargement action are independent controls. */
 .analyticsProgressPanel [data-enlarge="true"] { cursor: pointer; }
-.analyticsPeriodGroup[data-enlarge="true"] { border-radius: 10px; }
-@media (hover:hover) and (pointer:fine) {
-  .analyticsPeriodGroup[data-enlarge="true"]:hover { background: var(--crl-soft,#f2f6fb); }
-}
 .analyticsProgressPanel .analyticsEnlargeButton {
   justify-self: center;
   min-height: 36px;
@@ -974,6 +963,17 @@ html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualEx
   font-weight: 750;
   cursor: pointer;
 }
+.analyticsDesktopChart .analyticsPeriodGroup .analyticsEnlargeButton {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--crl-ink);
+  font-size: 14px;
+  letter-spacing: .04em;
+}
+.analyticsDesktopChart .analyticsPeriodGroup .analyticsEnlargeButton:hover { text-decoration: underline; }
 .analyticsProgressPanel .analyticsMobileChartAction { min-height: 44px; }
 .analyticsChartControls { display: flex; gap: 10px; flex-wrap: wrap; }
 .analyticsChartControls .analyticsModeSwitch button {
@@ -990,6 +990,31 @@ html[data-crl-theme="dark"] .analyticsChartType { background: #203a30; border-co
 html[data-crl-theme="dark"] .analyticsChartType button { color: #b9e0c8; border-color: #436e58; }
 html[data-crl-theme="dark"] .analyticsChartType button.active { background: #3e7258; color: #fff; }
 
+:root { --analytics-profile-high: #7946a1; }
+html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
+.analyticsDateNote { margin: 12px 0 0; color: var(--crl-muted); font-size: 13px; }
+.analyticsLinePeriods [data-desktop-label="false"] { visibility: hidden; }
+@media (max-width: 620px) {
+  .analyticsLinePeriods [data-mobile-label="true"] { visibility: visible; }
+  .analyticsLinePeriods [data-mobile-label="false"] { visibility: hidden; }
+}
+.analyticsProfileHintBar { pointer-events: none; }
+
+.analyticsLineViewport {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.analyticsLineViewport:focus-visible { outline-offset: -2px; }
+.analyticsLineViewport[data-scrollable="true"] .analyticsLineChart { min-width: var(--line-width); }
+.analyticsLineViewport[data-scrollable="true"] .analyticsLineAxis {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--crl-surface);
+  padding-right: 4px;
+}
 .analyticsLineChart {
   --line-plot-height: clamp(210px,35vw,320px);
   display: grid;

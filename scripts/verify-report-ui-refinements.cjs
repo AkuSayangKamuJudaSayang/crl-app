@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),React=require('
  const load=require('./load-ui-component.cjs'),shared=await load('components/SharedAssessmentResults.jsx'),labels=['Low Emerging Reader','High Emerging Reader','Developing Reader','Transitioning Reader','Reading At Grade Level'];
  const periods=['BoSY','MoSY','EoSY'].map(period=>({period,total:period==='EoSY'?0:10,profiles:labels.map(label=>({label,count:2,percent:20}))}));
  const html=renderToStaticMarkup(React.createElement(shared.ReadingProfileProgressChart,{periods,mode:'percent',onModeChange(){},onExpand(){},selection:'all',onSelectionChange(){}}));
- assert.equal((html.match(/class="analyticsBarButton"/g)||[]).length,20);
+ assert.equal((html.match(/class="analytics2dBar"/g)||[]).length,20);
  assert.equal((html.match(/aria-haspopup="dialog"/g)||[]).length,4);
  assert.ok(html.includes('Not assessed yet'));
  assert.match(html,/BoSY. Low Emerging Reader: 2 learners \(20%\)/);
@@ -14,10 +14,23 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),React=require('
  const gap=[periods[0],{...periods[1],total:0},{...periods[2],total:4,profiles:[{label:labels[0],count:4,percent:100}]}];
  const renderLine=(selection,mode)=>renderToStaticMarkup(React.createElement(marks.AnalyticsProfileLines,{comparison:profileComparisonData(gap,selection),mode,details:{},color:()=> '#243e62'}));
  const line=renderLine('all','percent');
- assert.match(line,/d="M 0 80  M 100 0"/);assert.match(line,/MoSY<\/strong><small>Not assessed/);
+ assert.match(line,/d="M 0 80 M 100 0"/);assert.match(line,/MoSY<\/strong><small>Not assessed/);
  assert.match(line,/EoSY. High Emerging Reader: 0 learners \(0%\)/);
- assert.match(renderLine('BoSY-EoSY','count'),/d="M 0 50 L 100 0"/);
+ assert.match(renderLine('BoSY-EoSY','count'),/d="M 0 80 L 100 60"/);
  assert.doesNotMatch(renderLine('BoSY-EoSY','count'),/MoSY/);
+ const {summarizeProfilePeriod,profileGraphScale}=await import('../lib/profileComparison.mjs');
+ const dated=summarizeProfilePeriod('BoSY',[
+  {profile:labels[0],date:'2026-10-01T15:30:00Z'},{profile:labels[2],date:'2026-10-01T17:30:00Z'},
+  {profile:labels[2],date:'2026-10-02T18:15:00Z'},{profile:labels[0],date:'2026-10-04'},
+ ]);
+ assert.deepEqual(dated.daily.map(day=>[day.label,day.total,day.profiles[0].percent]),[['Oct 1',1,100],['Oct 2',2,50],['Oct 3',3,33],['Oct 4',4,50]]);
+ assert.deepEqual(dated.daily.at(-1).profiles,dated.profiles);
+ assert.deepEqual(summarizeProfilePeriod('MoSY',[{profile:labels[0],date:null}]).daily,[]);
+ assert.deepEqual(profileGraphScale(38,'count').ticks,[0,10,20,30,40]);
+ assert.deepEqual(profileGraphScale(38,'percent').ticks,[0,10,20,30,40,50,60,70,80,90,100]);
+ const datedLine=renderToStaticMarkup(React.createElement(marks.AnalyticsProfileLines,{comparison:profileComparisonData([dated,...gap.slice(1)]),mode:'percent',grouping:'dates',details:{},color:()=>'#243e62'}));
+ assert.match(datedLine,/Oct 3/);assert.match(datedLine,/L 40 67 L 60 50 M 100 0/);assert.doesNotMatch(datedLine,/stroke-dasharray/);
+
  const css=postcss.parse(fs.readFileSync('components/AssessmentResults.css','utf8')),palette={};css.walkRules(rule=>{if(rule.selector.startsWith('html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.')){const name=rule.selector.includes('individualPrintButton')?'print':'export',state=rule.selector.includes(':hover')?'hover':'normal';for(const d of rule.nodes)if(d.prop==='background'){assert.ok(d.important);palette[name+state]=d.value;}}});assert.equal(palette.printnormal,'#7451ad');assert.equal(palette.exportnormal,'#287c53');assert.notEqual(palette.printhover,palette.printnormal);assert.notEqual(palette.exporthover,palette.exportnormal);
  const teacher=fs.readFileSync('app/teacher/page.jsx','utf8'),coord=fs.readFileSync('components/CoordinatorAnalytics.jsx','utf8');assert.ok(!teacher.includes('CLEAN_PRINT_HINT')&&!coord.includes('CLEAN_PRINT_HINT'));assert.ok(teacher.includes('.statCardWide{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}'));
  const source=fs.readFileSync('components/CoordinatorRecords.jsx','utf8'),directory=fs.readFileSync('components/CoordinatorRecordDirectory.module.css','utf8');assert.ok(source.includes('className={styles.recordPrintButton}')&&source.includes('className={styles.recordExportButton}'));assert.match(directory,/\.list\{margin-top:24px;/);

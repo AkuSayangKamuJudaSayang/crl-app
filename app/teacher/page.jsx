@@ -12,7 +12,7 @@ import AppLoadingScreen from '../components/AppLoadingScreen';
 import WorkspaceLoading from '../../components/WorkspaceLoading';
 import AssessmentRecordViews from '../../components/AssessmentRecordViews';
 import {buildScoresheetHeader,buildClassSummaryRows,SCORESHEET_GRID_WIDTHS,CLASS_SUMMARY_TOP_WIDTHS,CLASS_SUMMARY_DETAIL_WIDTHS,CLASS_RECORD_WIDTHS,recordSummaryFor,countPart1,classSummaryAverage,classSummaryPercent,classSummaryWpm,formatName,profileClass,READING_PROFILE_LABELS,PART1_LEVEL_LABELS,normalizeReadingProfile,hasRecordedPassageAssessment,getRecordWordsRead,getRecordFluency,getRecordProfile,calculateFallbackProfile} from '../../lib/recordViewModel.mjs';
-import {COMPARISON_OPTIONS,profileComparisonData,profileCountScale} from '../../lib/profileComparison.mjs';
+import {COMPARISON_OPTIONS,profileComparisonData,profileCountScale,summarizeProfilePeriod} from '../../lib/profileComparison.mjs';
 import ClassScopeSidebar from '../../components/ClassScopeSidebar';
 import AssessmentLibrary from '../../components/AssessmentLibrary';
 import ClassDialog from '../../components/ClassDialog';
@@ -40,7 +40,7 @@ import { useRouter } from "next/navigation";
 import ClassRecordImport from "./ClassRecordImport";
 import ClassWorkspace from "../../components/ClassWorkspace";
 import AnalyticsClassPicker from "../../components/AnalyticsClassPicker";
-import { printReadingProfileAnalytics } from "../../lib/printAnalytics";
+import AnalyticsReportActions from "../../components/AnalyticsReportActions";
 import { analyticsClassScope } from "../../lib/analyticsClassScope.mjs";
 import TeacherReadingRecommendations from "../../components/TeacherReadingRecommendations";
 import { applyLearnerRecommendationReceipt } from "../../lib/learnerRecommendations.mjs";
@@ -1110,6 +1110,7 @@ export default function TeacherPage() {
   const [analyticsDetailsById, setAnalyticsDetailsById] = useState({});
 
   const [analyticsChartMode, setAnalyticsChartMode] = useState("percent");
+  const [analyticsLineGrouping, setAnalyticsLineGrouping] = useState("dates");
   const [analyticsChartFocus, setAnalyticsChartFocus] = useState(null);
   const [analyticsChartOverlayPeriod, setAnalyticsChartOverlayPeriod] = useState(null);
   const [analyticsComparisonSelection, setAnalyticsComparisonSelection] = useState("all");
@@ -2093,26 +2094,11 @@ export default function TeacherPage() {
     [analyticsRows]
   );
 
-  const analyticsPeriodComparison = useMemo(
-    () => PERIODS.map((period) => {
-      const periodRows = analyticsAssessedRows.filter(
-        (row) => row.assessment?.assessment_period === period
-      );
-      return {
-        period,
-        total: periodRows.length,
-        profiles: READING_PROFILE_LABELS.map((label) => {
-          const count = periodRows.filter((row) => row.profile === label).length;
-          return {
-            label,
-            count,
-            percent: periodRows.length ? Math.round((count / periodRows.length) * 100) : 0,
-          };
-        }),
-      };
-    }),
-    [analyticsAssessedRows]
-  );
+  const analyticsPeriodComparison = useMemo(() => PERIODS.map(period =>
+    summarizeProfilePeriod(period,analyticsAssessedRows
+      .filter(row => row.assessment?.assessment_period === period)
+      .map(row => ({profile:row.profile,date:row.assessment.date_administered ?? row.assessment.assessment_date})))
+  ),[analyticsAssessedRows]);
 
   const analyticsLearnerOptions = useMemo(() => analyticsScope.learners.slice().sort((left,right)=>formatName(left).localeCompare(formatName(right))),[analyticsScope]);
 
@@ -13148,11 +13134,11 @@ export default function TeacherPage() {
                   }}
                 >
                   <div style={{display:"flex",justifyContent:"flex-end",alignItems:"center",flexWrap:"wrap",gap:12,padding:"12px 16px 0"}}>
-                    <button type="button" className="toolbarButton exportButton" onClick={() => printReadingProfileAnalytics({
+                    <AnalyticsReportActions report={{
                       title: `Reading Profile Analytics · ${analyticsScope.year?.label || "School Year"} · ${analyticsScope.section?.name || "All sections"}`,
-                      periods: analyticsPeriodComparison, selection:analyticsComparisonSelection, mode:analyticsChartMode,
-                      scope:{schoolName:user?.school_name,schoolId:user?.school_id,teacherName:user?.full_name,year:analyticsScope.year?.label,section:analyticsScope.section?.name||"All sections"},onError:message=>showToast(message,"error")
-                    })}>Print Analytics</button>
+                      periods:analyticsPeriodComparison,selection:analyticsComparisonSelection,mode:analyticsChartMode,lineGrouping:analyticsLineGrouping,
+                      scope:{schoolName:user?.school_name,schoolId:user?.school_id,teacherName:user?.full_name,year:analyticsScope.year?.label,section:analyticsScope.section?.name||"All sections"}
+                    }} onError={message=>showToast(message,"error")} />
                   </div>
                   <ReadingProfileProgressChart
                     periods={analyticsPeriodComparison}
@@ -13164,6 +13150,8 @@ export default function TeacherPage() {
                     onExpand={setAnalyticsChartOverlayPeriod}
                     selection={analyticsComparisonSelection}
                     onSelectionChange={setAnalyticsComparisonSelection}
+                    lineGrouping={analyticsLineGrouping}
+                    onLineGroupingChange={setAnalyticsLineGrouping}
                   />
 
                 </div>}

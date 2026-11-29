@@ -5,6 +5,24 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Analytics reports and assessment dates — CRL-2026-11-29.8
+
+The default line view plots a point for each recorded Manila assessment
+date within the selected timeline or timelines. High Emerging uses purple
+in the chart and its legend. Points accumulate completed results within
+their timeline. If dates are unavailable for any completed result in a
+period, use the complete period total. The Period totals option shows
+the BoSY, MoSY, and EoSY comparison directly. These graphs show scoped
+aggregate records. Each full period keeps its existing assessed denominator.
+
+Click anywhere in an assessed period chart, including a bar, to enlarge
+it. The colored bar is the hover target for the bar tooltip. Chart styling
+must apply to the portalled teacher and coordinator dialogs. The shared
+report menu replaces the direct print button. Printing and the downloadable
+HTML each use the current class scope, timeline comparison, units and line
+grouping. A single report can include either chart or both. Report content
+contains aggregate profiles and scoped school and class information.
+
 ## Reading profile progress charts — CRL-2026-11-29.7
 
 Both chart types use the same scoped, completed assessment counts. Percentage
