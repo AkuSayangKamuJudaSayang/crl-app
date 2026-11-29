@@ -12217,11 +12217,6 @@ export default function TeacherPage() {
         @media(max-width:480px) { .assessmentStartConfirmation .modalFooter { flex-wrap: wrap; }.assessmentStartConfirmation .modalFooter button { flex: 1 1 120px; } }
 
 
-        .analyticsProgressTools{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:0 0 16px;margin-bottom:4px;border-bottom:1px solid var(--crl-line)}
-        .analyticsProgressTools .analyticsComparisonSwitch{justify-content:flex-start}
-        .analyticsProgressTools .analyticsComparisonSwitch button{min-height:44px;padding:10px 13px;font:500 13px/1.4 Arial,sans-serif}
-        .analyticsUnassessed{height:310px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;border:1px dashed var(--crl-line);border-radius:10px;color:var(--crl-muted);font:14px/1.5 Arial,sans-serif;box-sizing:border-box}
-        @media(max-width:760px){.analyticsProgressTools{gap:10px}.analyticsProgressTools .analyticsComparisonSwitch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.analyticsMobileChartPlot .analyticsUnassessed{height:190px}}
         @media(min-width:721px){.bentoBlocks{grid-template-columns:repeat(3,minmax(0,1fr))}}
         /* Equal-height overview and navigation on wide screens; touch layouts stack. */
         @media(min-width:1025px){.bentoGrid{align-items:stretch}.bentoHome{height:100%;box-sizing:border-box;align-content:stretch}.bentoHomeReveal{height:100%}.bentoHomeBody{display:flex;flex-direction:column}.homeStatsGrid{align-content:stretch;flex:1}.homeStatsGrid .statCard{display:flex;flex-direction:column;justify-content:center;min-height:90px}.bentoBlocks{align-content:stretch;grid-auto-rows:minmax(150px,1fr)}}

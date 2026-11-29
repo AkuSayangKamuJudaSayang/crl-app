@@ -5,6 +5,23 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Profile line details and signed reports — CRL-2026-11-29.9
+
+Selecting a profile from a line legend opens a single-profile chart.
+It starts from the parent chart's timeline selection and allows its own
+period comparison without changing the parent. Keep the same completed
+assessed denominators, units, and date or period grouping. The chart
+points keep their scoped values and definitions. The bar legend highlights
+a profile while all existing period bars remain available.
+
+The analytics report renderer replaces the flowing HTML report with
+fixed A4 landscape artwork. It renders a full signed page for each
+selected graph. Print uses the browser preview and Direct PDF export
+rasterizes the same artwork at 300 DPI and assembles it locally. Both
+charts export together as one two-page PDF. Keep the report summary and
+signature on each page. No additional learner records or server-side PDF
+processing are needed.
+
 ## Analytics reports and assessment dates — CRL-2026-11-29.8
 
 The default line view plots a point for each recorded Manila assessment

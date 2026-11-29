@@ -1,5 +1,33 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.9 — Reading profile drill-down and PDF reports
+
+Date: 29 November 2026, Asia/Manila.
+
+The line legend opens a larger chart with the selected profile and its own
+timeline comparison. The bar legend highlights the selected profile. Larger
+type, marks, and axis spacing apply to the main charts and enlarged views.
+The existing units and date or period grouping carry into line detail.
+
+Print and Export Analytics use evenly spaced choices for either chart or
+both. An A4 landscape page holds each selected graph, the summary figures,
+and the teacher signature block. The combined option makes one report with
+two signed pages. Direct PDF download replaces the HTML report and renders
+the same page artwork at 300 DPI on the device.
+
+Updated the shared chart, report controls, renderer, dependency and
+regression checks, plus PWA shell v141. Added pinned pdf-lib 1.17.1 for
+local PDF generation. The release targets GitHub main and Railway
+production. No database migration or data conversion is required. The
+previous application release can be restored without changing records.
+
+Clean install, zero-finding dependency audit, assessment regression suite
+and production build passed. Browser checks at 320, 430, 800 and 1440 px
+verified legend actions, independent timeline pairs, enlarged labels and
+marks, modal spacing and PDF downloads. The native print layout and direct
+PDF export were both checked at one A4 page per graph and two pages for the
+combined choice. Each print page includes the signature and teacher name.
+
 ## CRL-2026-11-29.8 — Analytics chart details, printing and export
 
 Date: 29 November 2026, Asia/Manila.

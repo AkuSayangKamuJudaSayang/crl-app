@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {downloadBlob} from '../lib/downloadFile';
 import WorkspaceLoading from './WorkspaceLoading';
+import ClassDialog from './ClassDialog';
 import {getStoryQuestions} from '../lib/storyComprehension.mjs';
 import {getPossibleStoryAnswer} from '../lib/storyAnswerGuides.mjs';
 import {formatName,getRecordProfile,hasRecordedPassageAssessment,READING_PROFILE_LABELS} from '../lib/recordViewModel.mjs';
@@ -71,13 +72,13 @@ function analyticsMiscueStyle(type) {
   };
 }
 
-function AnalyticsPeriodBars({ period, mode, maxCount, details, onExpand }) {
+function AnalyticsPeriodBars({ period, mode, maxCount, details, onExpand, highlightedProfile }) {
   const scale = profileGraphScale(maxCount,mode).max;
   return (
     <div className="analyticsBarCluster">
       {period.profiles.map(profile => {
         const value = mode === "percent" ? profile.percent : profile.count;
-        return <div key={profile.label} className="analyticsBarColumn" style={{"--bar-height": `${value / scale * 100}%`}}>
+        return <div key={profile.label} className="analyticsBarColumn" data-highlight={profile.label === highlightedProfile} style={{"--bar-height": `${value / scale * 100}%`}}>
           <ProfileChartBar period={period.period} profile={profile} details={details} onExpand={onExpand}
             color={readingProfileColor(profile.label)} value={mode === "percent" ? `${value}%` : value} />
         </div>;
@@ -117,6 +118,43 @@ export function AnalyticsChartTypeIcon({type}) {
   </svg>;
 }
 
+function TimelineComparisonControls({selection,onChange}) {
+  return <div className="analyticsComparisonSwitch" role="group" aria-label="Timelines to compare">
+    {COMPARISON_OPTIONS.map(option => <button type="button" key={option.value}
+      className={selection === option.value ? "active" : ""} aria-pressed={selection === option.value}
+      onClick={() => onChange(option.value)}>{option.label}</button>)}
+  </div>;
+}
+
+function AnalyticsProfileLegend({type,highlightedProfile,onSelect}) {
+  return <div className="analyticsLegend" role="group" aria-label="Reading profile legend">
+    {READING_PROFILE_LABELS.map(label => <button type="button" key={label}
+      aria-haspopup={type === "line" ? "dialog" : undefined}
+      aria-pressed={type === "bar" ? label === highlightedProfile : undefined}
+      onClick={() => onSelect(label)}>
+      <span aria-hidden="true" className={type === "line" ? "analyticsLegendLine" : "analyticsLegendBar"}
+        style={{background:readingProfileColor(label)}} />
+      {label}
+    </button>)}
+  </div>;
+}
+
+function AnalyticsProfileLineDialog({profile,periods,mode,grouping,initialSelection,onClose}) {
+  const [selection,setSelection] = useState(initialSelection);
+  const details = useProfileChartDetails();
+  const comparison = profileComparisonData(periods,selection);
+  return <ClassDialog title={profile} onClose={onClose} wide showClose>
+    <div className="analyticsLineDetail">
+      <div className="analyticsProgressTools">
+        <TimelineComparisonControls selection={selection} onChange={value => { details.close(); setSelection(value); }} />
+      </div>
+      <AnalyticsProfileLines comparison={comparison} mode={mode} grouping={grouping} details={details}
+        color={readingProfileColor} profile={profile} />
+      <ProfileChartDetails details={details} color={readingProfileColor} />
+    </div>
+  </ClassDialog>;
+}
+
 export function ReadingProfileProgressChart({
   periods,
   mode,
@@ -131,6 +169,8 @@ export function ReadingProfileProgressChart({
   onLineGroupingChange,
 }) {
   const [type,setType] = useState("bar");
+  const [isolatedProfile,setIsolatedProfile] = useState(null);
+  const [highlightedProfile,setHighlightedProfile] = useState(null);
   const details = useProfileChartDetails();
   const comparison = profileComparisonData(periods,selection);
   const chartPeriods = comparison.selected;
@@ -176,16 +216,11 @@ export function ReadingProfileProgressChart({
       </div>
 
       <div className="analyticsProgressTools">
-        <div className="analyticsComparisonSwitch" role="group" aria-label="Timelines to compare">
-          {COMPARISON_OPTIONS.map(option => <button type="button" key={option.value}
-            className={selected === option.value ? "active" : ""} aria-pressed={selected === option.value}
-            onClick={event => {
-              event.stopPropagation();
-              details.close();
-              onFocus?.(null);
-              onSelectionChange?.(option.value);
-            }}>{option.label}</button>)}
-        </div>
+        <TimelineComparisonControls selection={selected} onChange={value => {
+          details.close();
+          onFocus?.(null);
+          onSelectionChange?.(value);
+        }} />
         {type === "line" && <div className="analyticsComparisonSwitch analyticsLineGrouping" role="group" aria-label="Line graph points">
           {[["dates","Assessment dates"],["periods","Period totals"]].map(([value,label]) =>
             <button key={value} type="button" className={lineGrouping === value ? "active" : ""}
@@ -194,7 +229,7 @@ export function ReadingProfileProgressChart({
       </div>
 
       {type === "line" ? <>
-        {lineGrouping === "dates" && <p className="analyticsDateNote">Each date shows results recorded so far in its assessment period.</p>}
+        <p className="analyticsChartInstruction">Select a reading profile below the graph to view its line on its own.</p>
         <AnalyticsProfileLines comparison={comparison} mode={mode} grouping={lineGrouping} details={details} color={readingProfileColor} />
       </> :
         <>
@@ -205,7 +240,7 @@ export function ReadingProfileProgressChart({
                 {visiblePeriods.map(period => <div className={`analyticsPeriodGroup${focus ? " focused" : ""}`}
                   key={period.period} role="group" aria-label={PERIOD_MEANINGS[period.period]} data-enlarge={period.total > 0}
                   onClick={event => expand(event,period)}>
-                  {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} onExpand={event => expand(event,period)} />
+                  {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} highlightedProfile={highlightedProfile} onExpand={event => expand(event,period)} />
                     : <div className="analyticsUnassessed" role="status">Not assessed yet</div>}
                   {period.total > 0 ? <button type="button" className="analyticsEnlargeButton" aria-haspopup="dialog"
                     aria-label={`Enlarge ${period.period}, ${PERIOD_MEANINGS[period.period]} chart`}
@@ -227,7 +262,7 @@ export function ReadingProfileProgressChart({
               </span>
               <div className="analyticsMobileChartPlot">
                 <AnalyticsChartScale mode={mode} maxCount={maxCount} />
-                {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} onExpand={event => expand(event,period)} />
+                {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} highlightedProfile={highlightedProfile} onExpand={event => expand(event,period)} />
                   : <div className="analyticsUnassessed" role="status">Not assessed yet</div>}
               </div>
               {period.total > 0 && <button type="button" className="analyticsEnlargeButton analyticsMobileChartAction"
@@ -237,13 +272,13 @@ export function ReadingProfileProgressChart({
           </div>
         </>}
 
-      <div className="analyticsLegend">
-        {READING_PROFILE_LABELS.map(label => <span key={label}>
-          {type === "line" ? <svg aria-hidden="true" viewBox="0 0 25 11">
-            <path d="M0 5.5H25" fill="none" stroke={readingProfileColor(label)} strokeWidth="2.5" />
-          </svg> : <span style={{background:readingProfileColor(label)}} />}{label}
-        </span>)}
-      </div>
+      <AnalyticsProfileLegend type={type} highlightedProfile={highlightedProfile} onSelect={profile => {
+        details.close();
+        if (type === "line") setIsolatedProfile(profile);
+        else setHighlightedProfile(current => current === profile ? null : profile);
+      }} />
+      {isolatedProfile && <AnalyticsProfileLineDialog profile={isolatedProfile} periods={periods} mode={mode}
+        grouping={lineGrouping} initialSelection={selected} onClose={() => setIsolatedProfile(null)} />}
       <ProfileChartDetails details={details} color={readingProfileColor} />
     </section>
   );
@@ -251,6 +286,7 @@ export function ReadingProfileProgressChart({
 
 export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
   const details = useProfileChartDetails();
+  const [highlightedProfile,setHighlightedProfile] = useState(null);
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(typeof document !== "undefined" ? document.activeElement : null);
   useEffect(() => {
@@ -308,17 +344,11 @@ export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
         <div className="analyticsChartDialogBody">
           <div className="analyticsEnlargedChartPlot">
             <AnalyticsChartScale mode={mode} maxCount={maxCount} />
-            <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} />
+            <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} highlightedProfile={highlightedProfile} />
           </div>
           <div className="analyticsChartDialogTotal">{period.total} assessed</div>
-          <div className="analyticsLegend analyticsDialogLegend">
-            {READING_PROFILE_LABELS.map((label) => (
-              <span key={label}>
-                <span style={{ background: readingProfileColor(label) }} />
-                {label}
-              </span>
-            ))}
-          </div>
+          <AnalyticsProfileLegend type="bar" highlightedProfile={highlightedProfile}
+            onSelect={profile => setHighlightedProfile(current => current === profile ? null : profile)} />
         </div>
       </section>
       <ProfileChartDetails details={details} color={readingProfileColor} />

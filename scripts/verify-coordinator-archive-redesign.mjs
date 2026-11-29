@@ -51,23 +51,36 @@ class Element{constructor(tag){this.tagName=tag;this.children=[];this.attrs={};t
 const doc={createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag)};
 const report=createAnalyticsReport(doc,{periods,scope:{schoolName:'<script>unsafe</script>',schoolId:'EXAMPLE',year:'2026-2027',section:'Example',teacherName:'Example Assigned Teacher'}});
 assert(report.textContent.includes('<script>unsafe</script>'));assert(report.textContent.includes('Not assessed'));assert(report.textContent.includes('Example Assigned Teacher'));
-const flatten=node=>[node,...node.children.flatMap(flatten)];const nodes=flatten(report);assert(nodes.some(n=>n.tagName==='svg'));assert(!nodes.some(n=>n.tagName==='script'));assert.equal(nodes.filter(n=>n.tagName==='rect').length,10);
-const signature=nodes.find(n=>n.className==='analyticsSignature');
-assert(signature.children.findIndex(n=>n.className==='analyticsTeacherName')<signature.children.findIndex(n=>n.className==='analyticsSignatureLine'));
-assert.equal(signature.children.find(n=>n.className==='analyticsTeacherName').textContent,'Example Assigned Teacher');
-assert.match(ANALYTICS_REPORT_PRINT_CSS,/analyticsSignature\{[^}]*margin:4mm auto 0;text-align:center/);
-assert.match(ANALYTICS_REPORT_PRINT_CSS,/analyticsTeacherName\{[^}]*font-size:12pt[^}]*margin:3mm 0 \.5mm/);
-assert.match(ANALYTICS_REPORT_PRINT_CSS,/analyticsSignatureLine\{height:0;margin:0;border-bottom:1px solid/);
+const flatten=node=>[node,...node.children.flatMap(flatten)];
+function verifyPage(page,teacher){
+ const [sheet]=page.children;
+ const nodes=flatten(sheet);
+ assert.equal(sheet.tagName,'svg');
+ assert.equal(page.className,'analyticsPaper');
+ assert.ok(!nodes.some(n=>n.tagName==='script'));
+ assert.ok(!nodes.some(n=>n.value==='Bar graph'||n.value==='Line graph'));
+ const name=nodes.find(n=>n.attrs.class==='analyticsTeacherName');
+ const line=nodes.find(n=>n.attrs.class==='analyticsSignatureLine');
+ const prepared=nodes.find(n=>n.value==='Prepared by:');
+ assert.equal(name.textContent,teacher.toUpperCase());
+ assert.ok(Number(prepared.attrs.y)<Number(name.attrs.y));
+ assert.ok(Number(name.attrs.y)<Number(line.attrs.y1));
+ assert.ok(Number(line.attrs.y1)<Number(sheet.attrs.height));
+ assert.equal(nodes.filter(n=>n.attrs.role==='table').length,1);
+}
+assert.equal(report.children.length,1);
+verifyPage(report.children[0],'Example Assigned Teacher');
+assert.match(ANALYTICS_REPORT_PRINT_CSS,/analyticsPaper\{[^}]*break-after:page/);
 const countReport=createAnalyticsReport(doc,{periods,mode:'count'}),countTexts=flatten(countReport).filter(n=>n.tagName==='text'&&n.attrs['text-anchor']==='end').map(n=>n.value);
 assert.deepEqual(countTexts,['0','10'],'Count axes use ten-unit steps');
-const combinedReport=createAnalyticsReport(doc,{periods,selection:'BoSY-EoSY',graph:'both'});
+const combinedReport=createAnalyticsReport(doc,{periods,selection:'BoSY-EoSY',graph:'both',scope:{teacherName:'Example Assigned Teacher'}});
 const combinedNodes=flatten(combinedReport);
-assert.deepEqual(combinedNodes.filter(n=>n.tagName==='svg'&&n.attrs.role==='img').map(n=>n.attrs['aria-label']),['Reading profile bar graph','Reading profile line graph']);
-assert.equal(combinedNodes.filter(n=>n.tagName==='table').length,1);
+assert.deepEqual(combinedNodes.filter(n=>n.tagName==='g'&&n.attrs.role==='img').map(n=>n.attrs['aria-label']),['Reading profile bar graph','Reading profile line graph']);
+assert.equal(combinedReport.children.length,2);
+combinedReport.children.forEach(page=>verifyPage(page,'Example Assigned Teacher'));
 assert.ok(combinedNodes.some(n=>n.tagName==='path'&&n.attrs.stroke==='#7946a1'));
 assert.ok(combinedNodes.every(n=>!n.attrs['stroke-dasharray']));
 assert.ok(!combinedReport.textContent.includes('MoSY'));
-
 if(process.argv.includes('--fixture')){const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),serialize=node=>`<${node.tagName}${node.className?` class="${node.className}"`:''}${Object.entries(node.attrs).map(([k,v])=>` ${k}="${escape(v)}"`).join('')}>${escape(node.value)}${node.children.map(serialize).join('')}</${node.tagName}>`;
  const fixture=createAnalyticsReport(doc,{periods,scope:{schoolName:'Example School',schoolId:'EXAMPLE',year:'2026-2027',section:'Example',teacherName:'Example Assigned Teacher'}});
  fs.writeFileSync('/tmp/crl-analytics-qa.html',`<!doctype html><meta charset="UTF-8"><style>body{margin:0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999}svg{max-width:100%}${ANALYTICS_REPORT_PRINT_CSS}</style>${serialize(fixture)}`);

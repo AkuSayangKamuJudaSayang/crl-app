@@ -22,6 +22,8 @@
           background: var(--crl-surface);
         }
 
+        .analyticsProgressPanel { --analytics-bar-height: clamp(390px,38vw,530px); }
+
         .analyticsSectionHead {
           display: flex;
           align-items: center;
@@ -37,6 +39,7 @@
         }
 
         .analyticsSectionHead h3 { font-size: 16px; }
+        .analyticsProgressPanel .analyticsSectionHead h3 { font-size: clamp(20px,2.3vw,29px); line-height: 1.2; }
         .analyticsEvidenceBlock h4 { font-size: 15px; }
 
         .analyticsChartHeading {
@@ -50,8 +53,8 @@
           display: block;
           margin: 0;
           color: var(--crl-muted);
-          font-size: 11px;
-          font-weight: 700;
+          font-size: 15px;
+          font-weight: 650;
         }
 
         .analyticsChartHeading > span,
@@ -100,7 +103,7 @@
         .analyticsChartCanvas {
           position: relative;
           display: grid;
-          grid-template-columns: 48px minmax(0, 1fr);
+          grid-template-columns: 68px minmax(0, 1fr);
           align-items: start;
           min-width: 0;
           padding-bottom: 16px;
@@ -111,11 +114,11 @@
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          height: 310px;
+          height: var(--analytics-bar-height,420px);
           padding: 0 12px 0 0;
           color: var(--crl-muted);
-          font-size: 12px;
-          font-weight: 850;
+          font-size: 16px;
+          font-weight: 800;
           line-height: 1;
           text-align: right;
         }
@@ -134,26 +137,38 @@
 
         .analyticsPeriodGroup {
           display: grid;
-          grid-template-rows: 310px auto auto auto;
+          grid-template-rows: var(--analytics-bar-height,420px) auto auto auto;
           gap: 5px;
           min-width: 0;
           text-align: center;
           color: var(--crl-ink);
           transform-origin: center bottom;
         }
+        .analyticsUnassessed {
+          box-sizing: border-box;
+          height: var(--analytics-bar-height,420px);
+          display: grid;
+          place-items: center;
+          padding: 12px;
+          border: 1px dashed var(--crl-line);
+          border-radius: 12px;
+          color: var(--crl-muted);
+          font-size: 16px;
+          text-align: center;
+        }
         .analyticsPeriodGroup.focused {
           animation: analyticsPeriodFocus 260ms ease-out both;
         }
-        .analyticsPeriodGroup > strong { margin-top: 6px; font-size: 14px; letter-spacing: .04em; }
+        .analyticsPeriodGroup > strong { margin-top: 6px; font-size: 17px; letter-spacing: .04em; }
         .analyticsPeriodGroup.focused > strong { font-size: 17px; }
-        .analyticsPeriodGroup > small { color: var(--crl-muted); font-size: 10px; font-weight: 700; }
-        .analyticsPeriodGroup > span { color: var(--crl-muted); font-size: 11px; font-weight: 700; }
+        .analyticsPeriodGroup > small { color: var(--crl-muted); font-size: 14px; font-weight: 700; }
+        .analyticsPeriodGroup > span { color: var(--crl-muted); font-size: 14px; font-weight: 700; }
 
         .analyticsBarCluster {
           display: flex;
           justify-content: center;
           gap: clamp(4px,1.1vw,15px);
-          height: 310px;
+          height: var(--analytics-bar-height,420px);
           border-bottom: 1px solid var(--crl-line);
         }
         .analyticsBarColumn {
@@ -195,7 +210,7 @@
           bottom: calc(max(2px,var(--bar-height)) + 4px);
           text-align: center;
           color: var(--crl-text);
-          font-size: clamp(10px,1.15vw,13px);
+          font-size: clamp(13px,1.25vw,17px);
           font-weight: 800;
           pointer-events: none;
         }
@@ -203,21 +218,40 @@
         .analyticsLegend {
           display: flex;
           flex-wrap: wrap;
-          gap: 7px 12px;
+          gap: 10px;
           max-width: 100%;
           min-width: 0;
-          margin-top: 14px;
-          overflow: hidden;
+          margin-top: 20px;
         }
-        .analyticsLegend > span {
+        .analyticsLegend button {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
+          gap: 9px;
+          min-height: 46px;
+          max-width: 100%;
+          padding: 8px 13px;
+          border: 1px solid var(--crl-line);
+          border-radius: 10px;
+          background: var(--crl-surface-2,#edf2f8);
           color: var(--crl-text);
-          font-size: 11px;
-          font-weight: 750;
+          font: 700 clamp(14px,1.2vw,16px)/1.25 Arial,sans-serif;
+          text-align: left;
+          cursor: pointer;
+          transition: background-color .16s,border-color .16s;
         }
-        .analyticsLegend > span > span { width: 11px; height: 11px; border-radius: 2px; }
+        .analyticsLegend button:hover { border-color: var(--crl-blue,#416fa7); }
+        .analyticsLegend button[aria-pressed="true"] {
+          background: var(--crl-active-bg,#244a79);
+          border-color: var(--crl-active-bg,#244a79);
+          color: var(--crl-active-fg,#fff);
+        }
+        .analyticsLegendBar,.analyticsLegendLine { flex: none; border-radius: 3px; }
+        .analyticsLegendBar { width: 15px; height: 15px; }
+        .analyticsLegendLine { width: 24px; height: 4px; }
+        .analyticsBarColumn[data-highlight="true"] .analytics2dBar {
+          outline: 2px solid var(--bar-color);
+          outline-offset: 3px;
+        }
 
         .analyticsMobileChartStack { display: none; }
 
@@ -662,8 +696,8 @@
         }
 
         .analyticsChartDialogHead > div { display: grid; gap: 2px; }
-        .analyticsChartDialogHead strong { color: var(--crl-ink); font-size: 18px; }
-        .analyticsChartDialogHead span { color: var(--crl-muted); font-size: 11px; font-weight: 750; }
+        .analyticsChartDialogHead strong { color: var(--crl-ink); font-size: 23px; }
+        .analyticsChartDialogHead span { color: var(--crl-muted); font-size: 15px; font-weight: 750; }
         .analyticsChartDialogHead button {
           width: 42px;
           height: 42px;
@@ -696,20 +730,19 @@
         }
 
         .analyticsEnlargedChartPlot .analyticsChartScale,
-        .analyticsEnlargedChartPlot .analyticsBarCluster { height: min(390px, 52dvh); }
+        .analyticsEnlargedChartPlot .analyticsBarCluster { height: clamp(320px,54dvh,510px); }
         .analyticsEnlargedChartPlot .analyticsChartScale { padding-right: 0; }
         .analyticsEnlargedChartPlot .analyticsBarCluster {
           gap: clamp(5px, 2.5vw, 28px);
         }
         .analyticsEnlargedChartPlot .analyticsBarColumn { flex-basis:68px; }
         .analyticsChartDialogTotal {
-          margin-top: 9px;
+          margin-top: 10px;
           color: var(--crl-muted);
-          font-size: 11px;
+          font-size: 15px;
           font-weight: 800;
           text-align: center;
         }
-        .analyticsDialogLegend { margin-top: 16px; }
 
         .analyticsMobileResultDialog {
           display: grid;
@@ -856,11 +889,11 @@
             gap: 12px;
           }
           .analyticsMobilePeriodHead > span { display: grid; gap: 2px; }
-          .analyticsMobilePeriodHead strong { font-size: 16px; letter-spacing: .03em; }
+          .analyticsMobilePeriodHead strong { font-size: 19px; letter-spacing: .03em; }
           .analyticsMobilePeriodHead small,
           .analyticsMobilePeriodHead em {
             color: var(--crl-muted);
-            font-size: 10px;
+            font-size: 13px;
             font-style: normal;
             font-weight: 750;
           }
@@ -874,20 +907,20 @@
             border-bottom: 1px solid var(--crl-line-strong);
           }
           .analyticsMobileChartPlot .analyticsChartScale,
-          .analyticsMobileChartPlot .analyticsBarCluster { height: 190px; }
+          .analyticsMobileChartPlot .analyticsBarCluster { height: 340px; }
           .analyticsMobileChartPlot .analyticsChartScale {
             position: static;
             padding-right: 0;
             background: transparent;
             box-shadow: none;
-            font-size: 10px;
+            font-size: 14px;
           }
           .analyticsMobileChartPlot .analyticsBarCluster {
             justify-content: space-around;
             gap: 5px;
             min-width: 0;
           }
-          .analyticsMobileChartPlot .analyticsBarValue { font-size: 10px; }
+          .analyticsMobileChartPlot .analyticsBarValue { font-size: 13px; }
           .analyticsMobileChartAction {
             color: var(--crl-active-bg);
             font-size: 10px;
@@ -959,7 +992,7 @@ html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualEx
   padding: 5px 12px;
   background: var(--crl-surface-2);
   color: var(--crl-text);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -970,29 +1003,55 @@ html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualEx
   border-radius: 0;
   background: transparent;
   color: var(--crl-ink);
-  font-size: 14px;
+  font-size: 17px;
   letter-spacing: .04em;
 }
 .analyticsDesktopChart .analyticsPeriodGroup .analyticsEnlargeButton:hover { text-decoration: underline; }
 .analyticsProgressPanel .analyticsMobileChartAction { min-height: 44px; }
-.analyticsChartControls { display: flex; gap: 10px; flex-wrap: wrap; }
+.analyticsChartControls { display: flex; gap: 12px; flex-wrap: wrap; }
+.analyticsChartControls .analyticsModeSwitch { grid-template-columns: repeat(2,50px); }
 .analyticsChartControls .analyticsModeSwitch button {
   display: grid;
   place-items: center;
-  min-height: 42px;
+  min-height: 48px;
+  font-size: 17px;
 }
 .analyticsChartControls .analyticsModeSwitch button:focus-visible { outline-offset: -3px; }
 .analyticsChartType { background: #eaf5ed; border-color: #c0dacb; }
 .analyticsChartControls .analyticsChartType button { color: #285e43; border-color: #c0dacb; }
 .analyticsChartControls .analyticsChartType button.active { background: #cbe8d6; color: #17452e; }
-.analyticsChartType svg { width: 21px; height: 21px; }
+.analyticsChartType svg { width: 25px; height: 25px; }
 html[data-crl-theme="dark"] .analyticsChartType { background: #203a30; border-color: #436e58; }
 html[data-crl-theme="dark"] .analyticsChartType button { color: #b9e0c8; border-color: #436e58; }
 html[data-crl-theme="dark"] .analyticsChartType button.active { background: #3e7258; color: #fff; }
 
 :root { --analytics-profile-high: #7946a1; }
 html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
-.analyticsDateNote { margin: 12px 0 0; color: var(--crl-muted); font-size: 13px; }
+.analyticsChartInstruction { margin: 14px 0 0; color: var(--crl-muted); font: 15px/1.5 Arial,sans-serif; }
+.analyticsProgressTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--crl-line);
+}
+.analyticsProgressTools .analyticsComparisonSwitch { justify-content: flex-start; }
+.analyticsProgressTools .analyticsComparisonSwitch button { min-height: 47px; padding: 8px 13px; font-size: 15px; }
+.analyticsLineDetail { min-width: 0; }
+.analyticsLineDetail .analyticsLineChart { --line-plot-height: clamp(345px,52dvh,550px); }
+@media (max-width: 760px) {
+  .analyticsMobileChartPlot .analyticsUnassessed { height: 340px; }
+  .analyticsLineDetail .analyticsLineChart { --line-plot-height: clamp(290px,calc(100dvh - 385px),420px); }
+}
+@media (max-width: 380px) {
+  .analyticsMobilePeriodHead { flex-wrap: wrap; gap: 4px 10px; }
+  .analyticsMobileChartPlot { column-gap: 9px; padding-inline-end: 0; }
+  .analyticsEnlargedChartPlot { column-gap: 9px; padding-inline-end: 0; }
+  .analyticsLegend button { padding: 7px 9px; }
+}
 .analyticsLinePeriods [data-desktop-label="false"] { visibility: hidden; }
 @media (max-width: 620px) {
   .analyticsLinePeriods [data-mobile-label="true"] { visibility: visible; }
@@ -1016,33 +1075,33 @@ html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
   padding-right: 4px;
 }
 .analyticsLineChart {
-  --line-plot-height: clamp(210px,35vw,320px);
+  --line-plot-height: clamp(340px,39vw,520px);
   display: grid;
   grid-template-columns: auto minmax(0,1fr);
   gap: 8px;
-  padding: 24px 0 0;
+  padding: 28px 0 0;
   min-width: 0;
 }
 .analyticsLineAxis {
   position: relative;
   height: var(--line-plot-height);
-  width: 5ch;
+  width: 5.5ch;
   color: var(--crl-muted);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 750;
 }
 .analyticsLineAxis span { position: absolute; right: 0; transform: translateY(50%); }
 .analyticsLineField { min-width: 0; padding-inline: clamp(37px,6vw,78px); }
 .analyticsLinePlot { position: relative; height: var(--line-plot-height); }
 .analyticsLineDrawing { display: block; width: 100%; height: 100%; overflow: visible; }
-.analyticsLineGrid { stroke: var(--crl-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.analyticsLineDrawing path { stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.analyticsProgressPanel .analyticsLinePoint {
+.analyticsLineGrid { stroke: var(--crl-line); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.analyticsLineDrawing path { stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+:is(.analyticsProgressPanel,.analyticsLineDetail) .analyticsLinePoint {
   position: absolute;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -1051,37 +1110,36 @@ html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
   transform: translate(-50%,-50%);
   cursor: pointer;
 }
-.analyticsProgressPanel .analyticsLinePoint:is(:hover,:focus-visible,:active) {
+:is(.analyticsProgressPanel,.analyticsLineDetail) .analyticsLinePoint:is(:hover,:focus-visible,:active) {
   transform: translate(-50%,-50%);
   z-index: 1;
 }
 .analyticsLinePoint span {
   display: grid;
   place-items: center;
-  min-width: 12px;
-  min-height: 12px;
+  min-width: 16px;
+  min-height: 16px;
   padding: 0 2px;
   border: 2px solid var(--crl-surface,#fff);
   border-radius: 20px;
   color: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
   line-height: 1.35;
 }
 .analyticsLinePoint:hover span,.analyticsLinePoint:focus-visible span { box-shadow: 0 0 0 2px var(--crl-blue,#416fa7); }
-.analyticsLinePeriods { position: relative; min-height: 56px; padding-top: 20px; }
+.analyticsLinePeriods { position: relative; min-height: 72px; padding-top: 24px; }
 .analyticsLinePeriods > div {
   position: absolute;
   display: grid;
   gap: 3px;
-  width: 78px;
+  width: 92px;
   transform: translateX(-50%);
   text-align: center;
   color: var(--crl-text);
-  font-size: 13px;
+  font-size: 16px;
 }
-.analyticsLinePeriods small { color: var(--crl-muted); font-size: 11px; }
-.analyticsLegend svg { width: 25px; height: 11px; overflow: visible; }
+.analyticsLinePeriods small { color: var(--crl-muted); font-size: 13px; }
 .analyticsProfileHint {
   position: fixed;
   z-index: 12000;
@@ -1103,10 +1161,12 @@ html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
 .analyticsHintProfile strong { display: flex; align-items: center; gap: 6px; }
 .analyticsHintProfile i { flex: 0 0 8px; height: 8px; border-radius: 50%; }
 .analyticsHintProfile p { margin: 4px 0 0; }
+.analyticsProfileHintInDialog { z-index: 16010; }
 .analyticsProfileHint small { display: block; margin-top: 9px; color: var(--crl-muted,#55667a); }
 @media (max-width: 450px) {
-  .analyticsLineAxis { width: 4.3ch; font-size: 11px; }
-  .analyticsLinePeriods > div { width: 68px; }
+  .analyticsLineAxis { width: 4.8ch; font-size: 14px; }
+  .analyticsLinePeriods > div { width: 72px; }
+  .analyticsLinePeriods small { font-size: 12px; }
 }
 .analyticsIndividualPrint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}.analyticsIndividualPrint>small{flex-basis:100%;font-size:12px;line-height:1.5;color:var(--crl-muted,#637389)}.analyticsIndividualPrint button.toolbarButton{min-height:44px;max-width:100%}
 

@@ -111,7 +111,7 @@ export function ProfileChartDetails({details,color}) {
     const hint = hintRef.current;
     if (!anchor || !hint) return;
     const viewport = anchor.closest('.analyticsLineViewport');
-    const controls = anchor.closest('.analyticsProgressPanel')?.querySelector('.analyticsProgressTools')
+    const controls = anchor.closest('.analyticsProgressPanel,.analyticsLineDetail')?.querySelector('.analyticsProgressTools')
       || anchor.closest('.analyticsChartDialog')?.querySelector('.analyticsChartDialogHead');
     const place = () => {
       const target = anchor.getBoundingClientRect();
@@ -142,7 +142,7 @@ export function ProfileChartDetails({details,color}) {
   const {period,profiles,hoverOnly} = details.active;
 
   return createPortal(<div
-    className={`analyticsProfileHint${hoverOnly ? " analyticsProfileHintBar" : ""}`}
+    className={`analyticsProfileHint${hoverOnly ? " analyticsProfileHintBar" : ""}${anchor?.closest(".analyticsLineDetail") ? " analyticsProfileHintInDialog" : ""}`}
     role="tooltip"
     ref={hintRef}
     onPointerEnter={details.keep}
@@ -158,8 +158,8 @@ export function ProfileChartDetails({details,color}) {
   </div>,document.body);
 }
 
-export function AnalyticsProfileLines({comparison,mode,grouping,details,color}) {
-  const {points,series,max,ticks} = profileLineData(comparison,mode,grouping);
+export function AnalyticsProfileLines({comparison,mode,grouping,details,color,profile}) {
+  const {points,series,max,ticks} = profileLineData(comparison,mode,grouping,profile);
   const byPercent = mode === 'percent';
   const xAt = index => 100 * index / Math.max(1,points.length - 1);
   const axisLabel = tick => `${tick}${byPercent ? '%' : ''}`;
@@ -174,7 +174,7 @@ export function AnalyticsProfileLines({comparison,mode,grouping,details,color}) 
   return <div className="analyticsLineViewport" data-scrollable={scrollable}
     tabIndex={scrollable ? 0 : undefined} role="region"
     aria-label={`Reading profile line graph by ${grouping === 'dates' ? 'assessment date' : 'assessment period'}`}>
-    <div className="analyticsLineChart" style={{'--line-width':scrollable ? `${points.length * 32 + 100}px` : undefined}}>
+    <div className="analyticsLineChart" style={{'--line-width':scrollable ? `${points.length * 40 + 115}px` : undefined}}>
       <div className="analyticsLineAxis" aria-hidden="true">
         {ticks.map(tick => <span key={tick} style={{bottom:`${100 * tick / max}%`}}>{axisLabel(tick)}</span>)}
       </div>

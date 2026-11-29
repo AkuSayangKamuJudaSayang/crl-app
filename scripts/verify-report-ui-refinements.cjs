@@ -30,6 +30,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),React=require('
  assert.deepEqual(profileGraphScale(38,'percent').ticks,[0,10,20,30,40,50,60,70,80,90,100]);
  const datedLine=renderToStaticMarkup(React.createElement(marks.AnalyticsProfileLines,{comparison:profileComparisonData([dated,...gap.slice(1)]),mode:'percent',grouping:'dates',details:{},color:()=>'#243e62'}));
  assert.match(datedLine,/Oct 3/);assert.match(datedLine,/L 40 67 L 60 50 M 100 0/);assert.doesNotMatch(datedLine,/stroke-dasharray/);
+ const isolated=renderToStaticMarkup(React.createElement(marks.AnalyticsProfileLines,{comparison:profileComparisonData([dated,...gap.slice(1)],'BoSY-EoSY'),mode:'percent',grouping:'periods',details:{},color:()=> '#243e62',profile:labels[0]}));
+ assert.equal((isolated.match(/<path /g)||[]).length,1);assert.ok(isolated.includes('Low Emerging Reader:'));assert.doesNotMatch(isolated,/High Emerging Reader|MoSY/);
+ assert.match(html,/aria-label="Reading profile legend"/);assert.equal((html.match(/class="analyticsLegendBar"/g)||[]).length,5);
+
 
  const css=postcss.parse(fs.readFileSync('components/AssessmentResults.css','utf8')),palette={};css.walkRules(rule=>{if(rule.selector.startsWith('html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.')){const name=rule.selector.includes('individualPrintButton')?'print':'export',state=rule.selector.includes(':hover')?'hover':'normal';for(const d of rule.nodes)if(d.prop==='background'){assert.ok(d.important);palette[name+state]=d.value;}}});assert.equal(palette.printnormal,'#7451ad');assert.equal(palette.exportnormal,'#287c53');assert.notEqual(palette.printhover,palette.printnormal);assert.notEqual(palette.exporthover,palette.exportnormal);
  const teacher=fs.readFileSync('app/teacher/page.jsx','utf8'),coord=fs.readFileSync('components/CoordinatorAnalytics.jsx','utf8');assert.ok(!teacher.includes('CLEAN_PRINT_HINT')&&!coord.includes('CLEAN_PRINT_HINT'));assert.ok(teacher.includes('.statCardWide{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}'));
