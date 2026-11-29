@@ -1,5 +1,36 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.11 — Conduct layout, countdown and record exports
+
+Date: 29 November 2026, Asia/Manila.
+
+Conduct Assessment pairs Live assessment with the View Assessment Contents
+card. The roster stays below both cards. Back from the contents card
+returns to the selected roster. The cards stack on narrow screens.
+The passage clock displays time left from 02:00 to 00:00, with the existing
+elapsed values, pause/resume and timeout review behind it. Result views and
+individual exports display the word and miscue type without position labels.
+
+Excel assessment-record and individual filenames use the school year,
+section, and period. The Section field on the workbook uses the section
+name alone. Conduct Assessment, Add learner, and the archive dialog
+explain enrollment and archiving for incoming and outgoing learners.
+
+Updated teacher layout and assessment, shared and archived result views,
+archive help, workbook generation, filename handling, tests and PWA
+shell v143. Release target is GitHub main and Railway production.
+No data migration, dependency change, or scoring recalculation is required.
+The prior application version can be restored without changing stored data.
+
+Clean install, zero-finding dependency audit, assessment regression suite,
+and production build passed. Synthetic browser checks covered Conduct
+layout and return navigation, transfer help, individual result evidence,
+and workbook names at 320, 430, 800 and 1440 px. The offline countdown
+check passed through pause, resume and entry into comprehension. A
+recovered final-review check verified the cutoff and miscue wording.
+The longer two-device browser fixture timed out later during comprehension
+on both the previous and revised versions.
+
 ## CRL-2026-11-29.10 — Analytics legends and hover details
 
 Date: 29 November 2026, Asia/Manila.

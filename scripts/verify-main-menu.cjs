@@ -26,6 +26,11 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  const chooser=source.indexOf('<ClassScopeSidebar loaded={learnersLoaded} catalog={classCatalog} yearId={selectedSchoolYearId}');
  const live=source.indexOf('<TeacherLiveTimelines catalog={classCatalog}');
  assert.ok(chooser>=0 && live>chooser && live<source.indexOf('panel conductLearnerPanel',live));
+ const contents=source.indexOf('View Assessment Contents',live);
+ assert.ok(contents>live&&contents<source.indexOf('panel conductLearnerPanel',live));
+ assert.match(source,/className="bentoTile conductContentsTile"/);
+ assert.match(source,/contentsOpenedFromConduct\.current = false;\s*setActiveTab\("conduct"\)/);
+
  const header=all.find(n=>n.props?.className==='bentoHomeHead');header.props.onClick();assert.equal(expanded,true);header.props.onClick();assert.equal(expanded,false);
  const buttons=all.filter(n=>n.props?.className==='bentoTile');assert.equal(buttons.length,3);buttons.forEach(n=>n.props.onClick());assert.deepEqual(calls,['conduct','records','recommendations']);
  console.log('PASS actual menu navigation, revised overview cards and disclosure without learner table');

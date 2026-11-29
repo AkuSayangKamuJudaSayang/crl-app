@@ -5,6 +5,29 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Conduct assessment and learner transfers — CRL-2026-11-29.11
+
+Conduct Assessment places Live assessment and View Assessment Contents
+together above the roster. The contents card returns to the current roster
+on Back. The two-minute reading countdown is display-only. Elapsed passage
+time still drives pause/resume, timeout, saved results and scoring. Miscue
+positions stay in evidence storage to match words in the passage. Staff
+result views and individual spreadsheets use the words and miscue labels.
+
+For an incoming transferee, enroll them in the selected class using the
+existing LRN. A new enrollment starts its own results. When the learner is
+still on a roster at the same school, coordinate with the Reading
+Coordinator before enrolling again. For an outgoing learner, download the
+results the school needs to keep, then Archive selected using Learner
+transferred as the reason. The original enrollment and evidence follow
+the existing 30-day archive retention after syncing. This workflow
+documents the existing retention and ownership model.
+
+Record workbooks use the selected school year, section, and assessment
+period in the download filename. The worksheet Section field contains
+the section name alone. Individual Excel summaries also use the learner
+name and omit the miscue position column.
+
 ## Analytics hover and legend behavior — CRL-2026-11-29.10
 
 The main and enlarged bar charts use a static legend. Its previous

@@ -1,3 +1,4 @@
+import { assessmentRecordDisposition, assessmentRecordFilename } from "../../../../lib/assessmentRecordFilename.mjs";
 import {withSchoolScope} from '../../../../lib/prisma';
 import { requireClass } from "../../../../lib/classWorkspaces";
 import { blankExportRow } from "../../../../lib/rosterRecords.mjs";
@@ -308,10 +309,6 @@ function summarizeSex(rows, sex) {
   };
 }
 
-function buildFilename(period) {
-  return `CRLA3_Grade3_${period}_Assessment_Records.xlsx`;
-}
-
 async function scopedHandler(request) {
   let teacher;
 
@@ -446,7 +443,7 @@ async function scopedHandler(request) {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="${buildFilename(period)}"`,
+        "Content-Disposition": assessmentRecordDisposition(assessmentRecordFilename({schoolYear:exportTeacher.schoolYear,section:exportTeacher.section,period})),
         "Content-Length": String(output.length),
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
         Pragma: "no-cache",

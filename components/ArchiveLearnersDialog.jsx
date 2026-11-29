@@ -64,6 +64,9 @@ export default function ArchiveLearnersDialog({ learners, user, rosterVersion = 
             <option value="other">Other (specify)</option>
           </Select>
         </label>
+        {reason === "Learner transferred" && (
+          <p className={styles.transferArchiveHint}>Export any results you need to keep before confirming. The receiving class can enroll the learner using the same LRN.</p>
+        )}
         {reason === "other" && (
           <label>
             <span>Specify the reason</span>

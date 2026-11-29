@@ -167,6 +167,14 @@ const req=require('module').createRequire(path.join(process.cwd(),'package.json'
   await teacher.getByRole('button',{name:'Start Reading',exact:true}).tap();
   await waitHost(host=>Boolean(host.passage_started_at));
   assert.equal(await passageWords.first().isEnabled(),true);
+  const clock=teacher.getByRole('timer',{name:'Passage time remaining'});
+  await clock.waitFor();
+  assert.match(await clock.innerText(),/^0[12]:[0-5][0-9]$/);
+  const timeLeft=await clock.innerText();
+  await teacher.waitForFunction(previous=>document.querySelector('[role=timer]')?.textContent.trim()!==previous,timeLeft);
+  const secondValue=value=>value.split(':').reduce((n,part)=>n*60+Number(part),0);
+  assert.ok(secondValue(await clock.innerText())<secondValue(timeLeft));
+
   for (const width of [320,390,768]) {
     await teacher.setViewportSize({width,height:560});
     const positions=await dock.evaluate(async el=>{
@@ -191,6 +199,10 @@ const req=require('module').createRequire(path.join(process.cwd(),'package.json'
   await teacher.keyboard.press('Space');
   await teacher.getByRole('button',{name:'Resume reading',exact:true}).waitFor();
   await waitHost(h=>Boolean(h.passage_paused_at));
+  const pausedTime=await clock.innerText();
+  await teacher.waitForTimeout(1100);
+  assert.equal(await clock.innerText(),pausedTime);
+
   await teacher.keyboard.press('Space');
   await teacher.getByRole('button',{name:'Pause reading',exact:true}).waitFor();
   await waitHost(h=>!h.passage_paused_at);

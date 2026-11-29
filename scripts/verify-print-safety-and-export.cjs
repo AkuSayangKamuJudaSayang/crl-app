@@ -6,6 +6,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),React=require('
  assert.equal(JSON.stringify(sectionFolderNames(sections)),JSON.stringify(['Jupiter','Mars']));
  const names=sectionFolderNames([{name:'Jupiter'},{name:'jupiter'},{name:'Jupiter (2)'},{name:'../'},{name:'CON'},{name:'A/B'},{name:'A:B'},{name:'Niño'}]);
  assert.equal(new Set(names.map(s=>s.toLowerCase())).size,names.length);for(const name of names){assert.ok(name&&!/[<>:"/\\|?*\x00-\x1f]/.test(name));assert.ok(!/[. ]$/.test(name));assert.ok(!/^(CON|PRN|AUX|NUL)$/i.test(name));}assert.equal(names.at(-1),'Niño');
+ const {assessmentRecordFilename,assessmentRecordDisposition}=await import('../lib/assessmentRecordFilename.mjs');
+ const filename=assessmentRecordFilename({schoolYear:'2026-2027',section:'Niño / A',period:'MoSY'});
+ assert.equal(filename,'CRLA_2026-2027_Niño_A_MoSY.xlsx');
+ assert.equal(assessmentRecordDisposition(filename),`attachment; filename="CRLA_2026-2027_Nino_A_MoSY.xlsx"; filename*=UTF-8''CRLA_2026-2027_Ni%C3%B1o_A_MoSY.xlsx`);
+ assert.doesNotThrow(()=>assessmentRecordDisposition(assessmentRecordFilename({schoolYear:2026,section:'A'.repeat(63)+'😀',period:'BoSY'})));
+ assert.match(assessmentRecordFilename({schoolYear:'2026–2027',section:'Jupiter',period:'EoSY',learnerName:'Example Learner'}),/Jupiter_EoSY_Example_Learner_Individual_Summary.xlsx$/);
  const progress=[],zip=await buildSectionRecordsArchive({sections,loadReport:async()=>({year:'2026-2027'}),buildWorkbook:async(report,id,period)=>new Blob([id+period]),onProgress:p=>progress.push(p.done)}),archive=await JSZip.loadAsync(await zip.arrayBuffer());
  const paths=Object.keys(archive.files).filter(p=>!archive.files[p].dir);assert.equal(paths.length,6);assert.deepEqual([...new Set(paths.map(p=>p.split('/')[0]))],['Jupiter','Mars']);assert.ok(paths.every(p=>!p.includes(idA)&&!p.includes(idB)));assert.deepEqual(progress,[0,1,2,3,4,5,6]);
  const {teacherExportScope,buildTeacherRecordsArchive}=await load('lib/teacherRecordsExport.js');

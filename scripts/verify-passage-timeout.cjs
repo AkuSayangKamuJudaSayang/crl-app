@@ -108,6 +108,21 @@ const vm = require('node:vm');
   assert.equal(listeners.size, 0, 'No hotkey or cancellation listeners survive timeout');
   console.log('PASS same-key and right-click-anywhere cancellation; editable fields are safe; number keys stop at timeout');
 
+  const {formatPassageTimeRemaining,applyPassageClockCommand}=await import('../lib/passageClock.mjs');
+  assert.deepEqual([0,1,59,60,119,120,125].map(formatPassageTimeRemaining),
+    ['02:00','01:59','01:01','01:00','00:01','00:00','00:00']);
+  const clock={startedAtMs:10000,pausedAccumulatedMs:0,frozenSeconds:0,paused:false};
+  assert.equal(applyPassageClockCommand(clock,'pause',41000),true);
+  assert.equal(clock.frozenSeconds,31);
+  assert.equal(formatPassageTimeRemaining(clock.frozenSeconds),'01:29');
+  assert.equal(applyPassageClockCommand(clock,'resume',51000),true);
+  assert.equal(clock.pausedAccumulatedMs,10000);
+  const teacherCountdown=fs.readFileSync('app/teacher/assessment/AssessmentClient.jsx','utf8');
+  assert.match(teacherCountdown,/aria-label="Passage time remaining"[\s\S]*?formatPassageTimeRemaining\(passageSeconds\)/);
+  assert.match(teacherCountdown,/timerSeconds: Math.round\(seconds\)/);
+  assert.match(teacherCountdown,/\"Last Word Read\", lastWordReadMarker\.word/);
+  console.log('PASS passage countdown reaches zero and formats the frozen elapsed clock without altering saved time');
+
   const items = await import('../lib/assessmentLearnerItems.js');
   const learner = fs.readFileSync('app/learner/LearnerAssessmentPage.jsx', 'utf8').replace(/\r\n/g, '\n');
   const progressSource = learner.slice(learner.indexOf('  const livePosition = useMemo('), learner.indexOf('  const passageWords ='));

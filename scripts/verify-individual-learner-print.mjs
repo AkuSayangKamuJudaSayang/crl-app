@@ -35,10 +35,10 @@ assert.equal(report.summary.find(([key])=>key.includes('Reading rate'))[1],'98.0
 assert.equal(report.profile,'At Grade Level');
 assert.equal(report.letters.length,10);assert.equal(report.words.length,10);assert.equal(report.comprehension.length,6);
 const cutoff=buildIndividualLearnerReport({...context,detail:{...detail,timer_seconds:120,words_read:75}});
-assert.match(cutoff.cutoff,/#75 - word75/);
+assert.equal(cutoff.cutoff,'Last word read at the time limit: word75');
 assert.equal(report.cutoff,'');
 assert.equal(report.remarks,assessment.remarks);
-assert.deepEqual(report.miscues[0],[2,'two','Substitution','too']);
+assert.deepEqual(report.miscues[0],['two','Substitution','too']);
 assert.equal(report.comprehension[0][1],'What happened?');
 assert(JSON.stringify(report.part2).includes('Teacher-only answer guide'),'Authorized teacher/coordinator print includes the requested answer-guide column');
 assert.equal(report.part2.rows.reduce((n,row)=>n+row.count,0),100);

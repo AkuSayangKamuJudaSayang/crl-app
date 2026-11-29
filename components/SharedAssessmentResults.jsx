@@ -403,7 +403,7 @@ function LearnerAssessmentEvidence({ detail }) {
       const hasIndex = Number.isInteger(wordIndex) && wordIndex >= 0;
       const originalWord = hasIndex && passageWords[wordIndex]
         ? passageWords[wordIndex]
-        : item.word || item.original_word || `Word ${hasIndex ? wordIndex + 1 : index + 1}`;
+        : item.word || item.original_word || "Word text unavailable";
       return {
         id: item.id ?? `miscue-${index}`,
         wordIndex: hasIndex ? wordIndex : null,
@@ -465,8 +465,7 @@ function LearnerAssessmentEvidence({ detail }) {
           {lastWordNumber > 0 ? (
             <div className="analyticsLastWordRead">
               <span>Last word read</span>
-              <strong>{lastWordRead || `Word ${lastWordNumber}`}</strong>
-              <small>Word {lastWordNumber}{passageWords.length ? ` of ${passageWords.length}` : ""}</small>
+              <strong>{lastWordRead || "Word text unavailable"}</strong>
             </div>
           ) : null}
           {passageWords.length ? (
@@ -493,7 +492,6 @@ function LearnerAssessmentEvidence({ detail }) {
                 <div className="analyticsMiscueRow" key={item.id} style={analyticsMiscueStyle(item.type)}>
                   <div>
                     <strong>{item.originalWord}</strong>
-                    <small>{item.wordIndex === null ? "Recorded word" : `Word ${item.wordIndex + 1}`}</small>
                   </div>
                   <span>{item.type}</span>
                   {item.misreadWord ? <small>Read as “{item.misreadWord}”</small> : null}

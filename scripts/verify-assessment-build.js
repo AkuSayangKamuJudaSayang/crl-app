@@ -590,7 +590,7 @@ requirePattern(
   "the final review must show the Grade 3 Part 1 total"
 );
 requirePattern(
-  /View miscues[\s\S]{0,6000}?reviewPassageWords\.map\([\s\S]{0,6000}?Position \{Number\(item\.wordIndex\) \+ 1\}/,
+  /View miscues[\s\S]{0,6000}?reviewPassageWords\.map\([\s\S]{0,6000}?<mark title=\{labels\}[\s\S]{0,3200}?<strong>\{item\.word\}/,
   "the final review must disclose each exact miscue on demand, highlighted in the full passage"
 );
 rejectPattern(
@@ -934,7 +934,7 @@ if (!/if \(existingSession\?\.signedOut\) return;/.test(teacherPreloadSource)) {
   );
 }
 if (
-  !/crla-pwa-v142/.test(serviceWorkerSource) ||
+  !/crla-pwa-v143/.test(serviceWorkerSource) ||
   !/event\.waitUntil\(warmAppShell\(\)\)/.test(serviceWorkerSource) ||
   !/await cacheDocumentDependencies\(response\)/.test(serviceWorkerSource) ||
   !/url\.pathname\.startsWith\("\/_next\/static\/"\)/.test(serviceWorkerSource)

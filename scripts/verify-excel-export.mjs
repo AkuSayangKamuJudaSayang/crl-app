@@ -34,6 +34,7 @@ const teacher = {
   schoolName: "Bagong Silang Elementary School",
   fullName: "Juana Dela Cruz",
   section: "Grade 3 - Rizal",
+  schoolYear: "2026-2027",
 };
 
 const learnerNames = ["ALONZO, MARIA", "BAUTISTA, JOSE", "CASTRO, LINA"];
@@ -196,6 +197,13 @@ check(
   errorLegend.length === 0,
   errorLegend.slice(0, 6).join(", ")
 );
+
+for (const name of ["G3 FIL Reading Scoresheet", "G3 ENG Reading Scoresheet"]) {
+  const value = workbook.Sheets[name].C8?.v;
+  check(`${name} section cell contains only the section`,value===teacher.section,String(value));
+}
+check("the class summary section does not include the year",
+  workbook.Sheets["Class Summary"].B8?.v===teacher.section,String(workbook.Sheets["Class Summary"].B8?.v));
 
 const record = workbook.Sheets["Class Record"];
 check("the class record names the school and teacher", record.C4?.v === teacher.schoolName && record.C5?.v === teacher.fullName, `${record.C4?.v} / ${record.C5?.v}`);

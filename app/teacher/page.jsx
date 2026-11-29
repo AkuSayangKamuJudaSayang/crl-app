@@ -6,6 +6,7 @@ import TeacherLiveTimelines from '../../components/TeacherLiveTimelines';
 import Select from '../../components/Select';
 import AuthenticatorQr from '../../components/AuthenticatorQr';
 import {getRegistrationName} from "../../lib/registrationName.mjs";
+import {assessmentRecordFilename} from "../../lib/assessmentRecordFilename.mjs";
 import {downloadBlob} from "../../lib/downloadFile";
 import DashboardSkeleton from '../../components/DashboardSkeleton';
 import AppLoadingScreen from '../components/AppLoadingScreen';
@@ -645,6 +646,7 @@ export default function TeacherPage() {
    * bento menu; `true` reveals the already-selected tab full screen. Every
    * tab, handler and data path below is untouched.
    */
+  const contentsOpenedFromConduct = useRef(false);
   const [bentoOpen, setBentoOpen] =
     useState(false);
 
@@ -2330,7 +2332,7 @@ export default function TeacherPage() {
             });
           }
 
-          downloadBlob(blob, `CRLA3_Grade3_${period}_Assessment_Records.xlsx`);
+          downloadBlob(blob, assessmentRecordFilename({schoolYear:selectedYear?.label,section:selectedClass?.name,period}));
 
           showToast(
             `${period} Excel assessment record generated successfully.`
@@ -2940,18 +2942,26 @@ export default function TeacherPage() {
 
   const closeBento = useCallback(
     () => {
+      const leave = () => {
+        if (activeTab === "activities" && contentsOpenedFromConduct.current) {
+          contentsOpenedFromConduct.current = false;
+          setActiveTab("conduct");
+        } else {
+          setBentoOpen(false);
+        }
+      };
       if (
         activeTab === "activities" &&
         Object.keys(activityDirtyRef.current).length
       ) {
-        requestActivityNavigation(() => setBentoOpen(false));
+        requestActivityNavigation(leave);
         return;
       }
       if (activeTab === "records" && scoresheetDirty) {
-        requestScoresheetNavigation(() => setBentoOpen(false));
+        requestScoresheetNavigation(leave);
         return;
       }
-      setBentoOpen(false);
+      leave();
     },
     [
       activeTab,
@@ -12344,7 +12354,30 @@ export default function TeacherPage() {
           .bentoHome .teacherAnalyticsCompact { margin:6px 16px 14px; width:auto; }
         }
         .conductWorkspaceTools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
-        .conductWorkspaceTools > button.toolbarButton { width:auto; margin:8px 16px; }
+        .conductAssessmentOverview {
+          display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:18px;
+        }
+        .conductAssessmentOverview .conductContentsTile {
+          flex-direction:row; align-items:center; min-width:0; min-height:115px;
+          gap:14px; padding:clamp(16px,2vw,32px);
+        }
+        .conductContentsTile .bentoLabel { font-size:clamp(17px,1.7vw,26px); font-weight:700; }
+        .conductContentsTile .bentoIcon { flex:none; }
+        .conductTransferHelp { width:min(100%,34rem); margin:8px 16px 8px auto; color:var(--crl-text); }
+        .conductTransferHelp summary {
+          width:fit-content; margin-left:auto; min-height:44px; box-sizing:border-box;
+          padding:10px 13px; border:1px solid var(--crl-line); border-radius:10px;
+          background:var(--crl-surface-2); color:var(--crl-text);
+          cursor:pointer; font:700 14px/1.5 Arial,sans-serif;
+        }
+        .conductTransferHelp > div { display:grid; gap:9px; padding:12px; font-size:14px; line-height:1.55; }
+        .conductTransferHelp p { margin:0; }
+        .incomingLearnerHint { margin:0; color:var(--crl-muted); font-size:14px; line-height:1.5; }
+        @media(max-width:650px) {
+          .conductAssessmentOverview { grid-template-columns:minmax(0,1fr); gap:12px; }
+          .conductAssessmentOverview .conductContentsTile { min-height:76px; }
+          .conductTransferHelp { width:auto; max-width:100%; }
+        }
         .teacherSecurityCard { padding:16px; }
         .teacherSecurityCard .securityCardTitle { margin-top:0; }
         .teacherSecurityForm label { margin-top:0; }
@@ -12673,7 +12706,7 @@ export default function TeacherPage() {
               type="button"
               className="bentoClose"
               onClick={closeBento}
-              aria-label="Back to main menu"
+              aria-label={activeTab === "activities" && contentsOpenedFromConduct.current ? "Back to Conduct Assessment" : "Back to main menu"}
               title="Back"
             >
               <span aria-hidden="true">
@@ -12727,7 +12760,16 @@ export default function TeacherPage() {
               {CLASS_SCOPED_TABS.includes(activeTab) && <ClassScopeSidebar loaded={learnersLoaded} catalog={classCatalog} yearId={selectedSchoolYearId} sectionId={selectedSectionId} activeOnly={activeTab==='conduct'} onYearChange={id=>{const apply=()=>{setSelectedSchoolYearId(id);setSelectedSectionId('');setChoosingClass(false);setSelectedLearnerIds([]);setScoresheetDrafts({});setScoresheetMode('view');};if(scoresheetDirty)requestScoresheetNavigation(apply);else apply();}} onSectionChange={id=>{const apply=()=>{setSelectedSectionId(id);setChoosingClass(false);setSelectedLearnerIds([]);setScoresheetDrafts({});setScoresheetMode('view');};if(scoresheetDirty)requestScoresheetNavigation(apply);else apply();}}>
               </ClassScopeSidebar>}
               {activeTab === "conduct" && (
-                <TeacherLiveTimelines catalog={classCatalog} loaded={learnersLoaded || Boolean(classCatalog.serverNow)} onRefresh={refreshLiveTimelines}/>
+                <div className="conductAssessmentOverview">
+                  <TeacherLiveTimelines catalog={classCatalog} loaded={learnersLoaded || Boolean(classCatalog.serverNow)} onRefresh={refreshLiveTimelines}/>
+                  <button type="button" className="bentoTile conductContentsTile" onClick={() => {
+                    contentsOpenedFromConduct.current = true;
+                    openBento("activities");
+                  }}>
+                    <span className="bentoLabel">View Assessment Contents</span>
+                    <span className="bentoIcon"><TeacherMenuIcon name="activities" /></span>
+                  </button>
+                </div>
               )}
               {CLASS_SCOPED_TABS.includes(activeTab)&&learnersLoaded&&!selectedClass&&<div className="panel classSelectionNotice"><h2>{selectedSchoolYearId&&!classCatalog.sections.some(s=>s.schoolYearId===selectedSchoolYearId&&(activeTab!=='conduct'||!s.archivedAt))?"No sections assigned":"Choose your class"}</h2><p>{selectedSchoolYearId&&!classCatalog.sections.some(s=>s.schoolYearId===selectedSchoolYearId&&(activeTab!=='conduct'||!s.archivedAt))?"No sections have been assigned for this school year. Choose another year or contact the Reading Coordinator.":"Select a school year and section from the class menu. Classes are assigned by the Reading Coordinator."}</p></div>}
               {activeTab ===
@@ -12777,7 +12819,13 @@ export default function TeacherPage() {
 
                     <div className="conductWorkspaceTools">
                       <TeacherOfflineSettings offline={isOffline} />
-                      <button type="button" className="toolbarButton" onClick={() => openBento("activities")}>Assessment Contents</button>
+                      <details className="conductTransferHelp">
+                        <summary>Learner transfers</summary>
+                        <div>
+                          <p><strong>Incoming learners.</strong> Choose their new class and use Add learner with their existing LRN. If they are still on another roster at this school, ask the Reading Coordinator to arrange the move first.</p>
+                          <p><strong>Outgoing learners.</strong> Export any results you need to keep. Select the learner, choose Archive selected, then select Learner transferred. Archives keep the original enrollment and results for 30 days after syncing.</p>
+                        </div>
+                      </details>
                     </div>
 
                     {learnersLoaded && (
@@ -13389,6 +13437,7 @@ export default function TeacherPage() {
               </div>
 
               <div className="modalBody multiLearnerBody">
+                <p className="incomingLearnerHint">Use the learner’s existing LRN when enrolling a transferee. Earlier results stay with their original enrollment.</p>
                 <div className="bulkFormHeader">
                   <span>{learnerRows.length} row{learnerRows.length === 1 ? "" : "s"}</span>
                 </div>

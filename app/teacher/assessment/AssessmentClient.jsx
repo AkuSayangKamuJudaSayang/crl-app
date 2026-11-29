@@ -1,5 +1,5 @@
 "use client";
-import { applyPassageClockCommand, passageClockFields } from "../../../lib/passageClock.mjs";
+import { applyPassageClockCommand, formatPassageTimeRemaining, passageClockFields, PASSAGE_LIMIT_SECONDS } from "../../../lib/passageClock.mjs";
 import { startAssessmentDirectLink } from "../../../lib/assessmentDirectLink";
 import Select from '../../../components/Select';
 import { activateRecoveryRun, checkpointTeacherSession, resolveTeacherRecovery, PRESENCE_TIMEOUT_MS, isTerminalAssessmentSession, assessmentNeedsLearnerPresence } from "../../../lib/assessmentRecovery.mjs";
@@ -7184,61 +7184,52 @@ export default function TeacherAssessmentPage({
                             </button>
                           </div>
                         )}
-                        {passageHasStarted && !startingPassageReading && passageSeconds < 120 && !miscueReviewMode && (
+                        {passageHasStarted && !startingPassageReading && !miscueReviewMode && (
                           <div className="crlPassageClock" style={styles.passageTimerCard}>
                             <div style={styles.timerIconShell}>
                               <span style={styles.timerIcon}>◷</span>
                             </div>
 
                             <div style={styles.timerInfo}>
-                              <div style={styles.timerLabel}>
-                                TIME
-                              </div>
-
-                              <div style={styles.timerValue}>
-                                {String(
-                                  Math.floor(
-                                    passageSeconds / 60
-                                  )
-                                ).padStart(2, "0")}
-                                :
-                                {String(
-                                  passageSeconds % 60
-                                ).padStart(2, "0")}
+                              <div style={styles.timerLabel}>Time left</div>
+                              <div role="timer" aria-label="Passage time remaining" style={styles.timerValue}>
+                                {formatPassageTimeRemaining(passageSeconds)}
                               </div>
                             </div>
 
-                            <button
-                              type="button"
-                              aria-label={
-                                passagePaused
-                                  ? "Resume reading"
-                                  : "Pause reading"
-                              }
-                              title={
-                                passagePaused
-                                  ? "Resume reading"
-                                  : "Pause reading"
-                              }
-                              style={{
-                                ...styles.timerIconButton,
-                                ...(passagePaused
-                                  ? styles.timerResumeIcon
-                                  : styles.timerPauseIcon),
-                              }}
-                              onClick={() =>
-                                void controlPassageTimer(
+                            {passageSeconds < PASSAGE_LIMIT_SECONDS && (
+                              <button
+                                type="button"
+                                aria-label={
                                   passagePaused
-                                    ? "resume"
-                                    : "pause"
-                                )
-                              }
-                              disabled={!canTogglePassageTimer}
-                            >
-                              {passagePaused
-                                ? "▶"
-                                : "❚❚"}
-                            </button>
+                                    ? "Resume reading"
+                                    : "Pause reading"
+                                }
+                                title={
+                                  passagePaused
+                                    ? "Resume reading"
+                                    : "Pause reading"
+                                }
+                                style={{
+                                  ...styles.timerIconButton,
+                                  ...(passagePaused
+                                    ? styles.timerResumeIcon
+                                    : styles.timerPauseIcon),
+                                }}
+                                onClick={() =>
+                                  void controlPassageTimer(
+                                    passagePaused
+                                      ? "resume"
+                                      : "pause"
+                                  )
+                                }
+                                disabled={!canTogglePassageTimer}
+                              >
+                                {passagePaused
+                                  ? "▶"
+                                  : "❚❚"}
+                              </button>
+                            )}
                           </div>
                         )}
 
@@ -8058,7 +8049,7 @@ export default function TeacherAssessmentPage({
                   ).filter(item => item.miscueType !== LAST_WORD_READ_MISCUE)
                     .map((item) => ({
                       ...item,
-                      word: item.word || reviewPassageWords[Number(item.wordIndex)] || "Selected word",
+                      word: item.word || reviewPassageWords[Number(item.wordIndex)] || "Word text unavailable",
                     })),
                   ...(lastWordReadMarker ? [lastWordReadMarker] : []),
                 ];
@@ -8152,7 +8143,7 @@ export default function TeacherAssessmentPage({
                       {[
                         ["Story Number", storyNumber ? `${storyNumber} — ${session?.story_title || session?.storyTitle || ""}` : "—"],
                         ["Words Read", wordsRead],
-                        ...(lastWordReadMarker ? [["Last Word Read", `#${lastWordReadMarker.wordIndex + 1}: ${lastWordReadMarker.word}`]] : []),
+                        ...(lastWordReadMarker ? [["Last Word Read", lastWordReadMarker.word]] : []),
                         ["Total Time Reading", `${minutes}m ${String(seconds).padStart(2, "0")}s`],
                         ["WPM", wpm == null ? "—" : wpm.toFixed(2)],
                         ["Reading %", `${readingPercentage.toFixed(2)}%`],
@@ -8206,7 +8197,7 @@ export default function TeacherAssessmentPage({
                             const displayHit = hits.find(hit => hit.isCutoffMarker) || hits[0];
                             return (
                               <span key={`word-${index}`}>
-                                <mark title={`Position ${index + 1}: ${labels}`} style={{ padding: "2px 5px", borderRadius: "5px", background: finalReviewMiscueStyle(displayHit.miscueType).background, color: finalReviewMiscueStyle(displayHit.miscueType).color, fontWeight: "900" }}>{word}</mark>{" "}
+                                <mark title={labels} style={{ padding: "2px 5px", borderRadius: "5px", background: finalReviewMiscueStyle(displayHit.miscueType).background, color: finalReviewMiscueStyle(displayHit.miscueType).color, fontWeight: "900" }}>{word}</mark>{" "}
                               </span>
                             );
                           })}
@@ -8214,7 +8205,7 @@ export default function TeacherAssessmentPage({
                         <div style={{ display: "grid", gap: "6px", marginTop: "10px" }}>
                           {miscues.map((item, index) => (
                             <div key={`${item.wordIndex}-${item.miscueType}-${index}`} style={{ padding: "8px 10px", borderRadius: "9px", background: item.isCutoffMarker ? LAST_WORD_READ_STYLE.background : "#ffffff", border: `1px solid ${finalReviewMiscueStyle(item.miscueType).color}`, color: finalReviewMiscueStyle(item.miscueType).color, fontSize: "12px" }}>
-                              Position {Number(item.wordIndex) + 1}: <strong>{item.word || "Selected word"}</strong> — {item.miscueType}{item.miscueType === "Substitution" && item.misreadWord ? ` (said: ${item.misreadWord})` : ""}
+                              <strong>{item.word}</strong> — {item.miscueType}{item.miscueType === "Substitution" && item.misreadWord ? ` (said: ${item.misreadWord})` : ""}
                             </div>
                           ))}
                         </div>
