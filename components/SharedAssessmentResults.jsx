@@ -9,6 +9,7 @@ import {COMPARISON_OPTIONS,profileComparisonData,profileCountScale} from '../lib
 import {printAssessmentElement,CLEAN_PRINT_HINT} from '../lib/printRecords';
 import {canPrintIndividualResult,buildIndividualLearnerReport,createIndividualLearnerReport,INDIVIDUAL_REPORT_PRINT_CSS} from '../lib/individualLearnerReport.mjs';
 import {countLearnerMiscues, formatLearnerReadingTime, learnerPeriodProfile, learnerPeriodStatus} from '../lib/learnerPeriodResults.mjs';
+import {AnalyticsProfileLines,LINE_PATTERNS,ProfileChartDetails,ProfileChartMark,useProfileChartDetails} from './ReadingProfileChartMarks';
 import './AssessmentResults.css';
 const PERIODS=["BoSY","MoSY","EoSY"];
 const PERIOD_MEANINGS = {
@@ -76,30 +77,19 @@ function analyticsMiscueStyle(type) {
   };
 }
 
-function AnalyticsPeriodBars({ period, mode, maxCount }) {
+function AnalyticsPeriodBars({ period, mode, maxCount, details }) {
   return (
     <div className="analyticsBarCluster">
       {period.profiles.map((profile) => {
         const value = mode === "percent" ? profile.percent : profile.count;
-        const height = mode === "percent"
-          ? profile.percent
-          : (profile.count / Math.max(1, maxCount)) * 100;
-        const style = {
-          "--bar-height": `${Math.max(profile.count ? 4 : 0, height)}%`,
-        };
-        const contents = (
-          <>
-            <span className="analyticsBarValue">{mode === "percent" ? `${value}%` : value}</span>
-            <span
-              className="analytics2dBar"
-              style={{
-                "--bar-color": readingProfileColor(profile.label),
-              }}
-            />
-          </>
-        );
+        const height = mode === "percent" ? profile.percent : (profile.count / maxCount) * 100;
 
-        return <div key={profile.label} className="analyticsBarButton analyticsBarStatic" style={style} aria-label={`${period.period}, ${profile.label}: ${profile.count} learners, ${profile.percent}%`}>{contents}</div>;
+        return <div key={profile.label} className="analyticsBarColumn" style={{"--bar-height": `${height}%`}}>
+          <ProfileChartMark className="analyticsBarButton" period={period.period} profiles={[profile]} details={details}>
+            <span className="analyticsBarValue" aria-hidden="true">{value}{mode === "percent" && "%"}</span>
+            <span className="analytics2dBar" aria-hidden="true" style={{"--bar-color":readingProfileColor(profile.label)}} />
+          </ProfileChartMark>
+        </div>;
       })}
     </div>
   );
@@ -128,6 +118,13 @@ function AnalyticsChartScale({ mode, maxCount }) {
   );
 }
 
+function AnalyticsChartTypeIcon({type}) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 3v18h18" />
+    {type === "bar" ? <path d="M8 17v-5m5 5V7m5 10v-7" /> : <path d="m7 16 4-5 4 2 5-7" />}
+  </svg>;
+}
+
 export function ReadingProfileProgressChart({
   periods,
   mode,
@@ -139,121 +136,119 @@ export function ReadingProfileProgressChart({
   selection = 'all',
   onSelectionChange,
 }) {
-  const selectedNames = profileComparisonData(periods, selection).selected.map(p => p.period);
-  const chartPeriods = Array.isArray(periods) ? periods : [];
-  const visiblePeriods = chartPeriods.filter(period => selectedNames.includes(period.period) && (!focus || period.period === focus));
-  const maxCount = profileComparisonData(visiblePeriods).max;
+  const [type,setType] = useState("bar");
+  const details = useProfileChartDetails();
+  const comparison = profileComparisonData(periods,selection);
+  const chartPeriods = comparison.selected;
+  const visiblePeriods = chartPeriods.filter(period => !focus || period.period === focus);
+  const selected = COMPARISON_OPTIONS.some(option => option.value === selection) ? selection : 'all';
+  const maxCount = focus ? profileComparisonData(visiblePeriods).max : comparison.max;
+
+  function expand(event,period) {
+    event.stopPropagation();
+    details.close();
+    if (period.total > 0) onExpand(period.period);
+  }
 
   return (
-    <section
-      aria-label="Reading Profile Progress"
-      className={`analyticsProgressPanel${focus ? " isPeriodFocused" : ""}${singleGraph ? " analyticsSingleGraph" : ""}`}
-      onClick={() => {
-        if (focus) onFocus(null);
-      }}
-    >
+    <section aria-label="Reading Profile Progress"
+      className={`analyticsProgressPanel${focus ? " isPeriodFocused" : ""}${singleGraph ? " analyticsSingleGraph" : ""}`}>
       <div className="analyticsSectionHead">
         <div className="analyticsChartHeading">
           <h3>Reading Profile Progress</h3>
           {focus ? <span>{focus} focus</span> : null}
-          <p>{singleGraph ? "All sections in this school year. Press a period chart to enlarge." : "Press a period chart to enlarge."}</p>
+          {type === "bar" && <p>Press a period chart to enlarge.</p>}
         </div>
-        <div className="analyticsModeSwitch" aria-label="Chart values">
-          {["percent", "count"].map((option) => (
-            <button
-              type="button"
-              key={option}
-              className={mode === option ? "active" : ""}
-              aria-pressed={mode === option}
-              onClick={() => onModeChange(option)}
-            >
+        <div className="analyticsChartControls">
+          <div className="analyticsModeSwitch" role="group" aria-label="Chart values">
+            {["percent","count"].map(option => <button type="button" key={option}
+              className={mode === option ? "active" : ""} aria-pressed={mode === option}
+              aria-label={option === "percent" ? "Percentage" : "Number of learners"}
+              onClick={() => { details.close(); onModeChange(option); }}>
               {option === "percent" ? "%" : "No."}
-            </button>
-          ))}
+            </button>)}
+          </div>
+          <div className="analyticsModeSwitch analyticsChartType" role="group" aria-label="Chart type">
+            {["bar","line"].map(option => {
+              const label = option === "bar" ? "Bar graph" : "Line graph";
+              return <button type="button" key={option} title={label} aria-label={label}
+                className={type === option ? "active" : ""} aria-pressed={type === option}
+                onClick={() => { details.close(); onFocus?.(null); setType(option); }}>
+                <AnalyticsChartTypeIcon type={option} />
+              </button>;
+            })}
+          </div>
         </div>
       </div>
 
       <div className="analyticsProgressTools">
         <div className="analyticsComparisonSwitch" role="group" aria-label="Timelines to compare">
-          {COMPARISON_OPTIONS.map(option => <button type="button" key={option.value} className={(COMPARISON_OPTIONS.some(o=>o.value===selection)?selection:'all')===option.value?'active':''} aria-pressed={(COMPARISON_OPTIONS.some(o=>o.value===selection)?selection:'all')===option.value} onClick={event=>{event.stopPropagation();onFocus?.(null);onSelectionChange?.(option.value);}}>{option.label}</button>)}
-        </div>
-        <p>Compare reading profiles across timelines. Unassessed timelines have no results yet.</p>
-      </div>
-      <div className="analyticsChartScroller analyticsDesktopChart" tabIndex={0} role="region" aria-label="Reading profile graph by assessment period">
-        <div className="analyticsChartCanvas">
-          <AnalyticsChartScale mode={mode} maxCount={maxCount} />
-          <div className={`analyticsChartPeriods${focus ? " zoomed" : ""}`} style={{gridTemplateColumns:`repeat(${visiblePeriods.length || 1}, minmax(230px, 1fr))`}}>
-            {visiblePeriods.map((period) => (
-              <div className={`analyticsPeriodGroup${focus ? " focused" : ""}`} key={period.period}
-                role={period.total>0?'button':'group'} tabIndex={period.total>0?0:undefined}
-                aria-label={period.total>0?`Enlarge ${period.period}, ${PERIOD_MEANINGS[period.period]} chart`:`${period.period}: Not assessed yet`}
-                aria-haspopup={period.total>0?'dialog':undefined}
-                onClick={event=>{event.stopPropagation();if(period.total>0)onExpand(period.period);}}
-                onKeyDown={event=>{if(period.total>0&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopPropagation();onExpand(period.period);}}}>
-                {period.total>0?<AnalyticsPeriodBars
-                  period={period}
-                  mode={mode}
-                  maxCount={maxCount}
-                />:<div className="analyticsUnassessed" role="status">Not assessed yet</div>}
-                <strong>{period.period}</strong>
-                <small>{PERIOD_MEANINGS[period.period]}</small>
-                <span>{period.total} assessed</span>
-              </div>
-            ))}
-          </div>
+          {COMPARISON_OPTIONS.map(option => <button type="button" key={option.value}
+            className={selected === option.value ? "active" : ""} aria-pressed={selected === option.value}
+            onClick={event => {
+              event.stopPropagation();
+              details.close();
+              onFocus?.(null);
+              onSelectionChange?.(option.value);
+            }}>{option.label}</button>)}
         </div>
       </div>
 
-      <div className="analyticsMobileChartStack">
-        {visiblePeriods.map((period) => (
-          <div
-            className="analyticsMobilePeriodCard"
-            key={period.period}
-            onClick={(event) => {
-              event.stopPropagation();
-              if(period.total>0) onExpand(period.period);
-            }}
-            onKeyDown={(event) => {
-              if (period.total>0 && (event.key === "Enter" || event.key === " ")) {
-                event.preventDefault();
-                onExpand(period.period);
-              }
-            }}
-            role={period.total>0?"button":"group"}
-            tabIndex={period.total>0?0:undefined}
-            aria-label={period.total>0?`Enlarge ${period.period}, ${PERIOD_MEANINGS[period.period]} chart`:`${period.period}: Not assessed yet`}
-            aria-haspopup={period.total>0?"dialog":undefined}
-          >
-            <span className="analyticsMobilePeriodHead">
-              <span>
-                <strong>{period.period}</strong>
-                <small>{PERIOD_MEANINGS[period.period]}</small>
-              </span>
-              <em>{period.total} assessed</em>
-            </span>
-            <div className="analyticsMobileChartPlot">
+      {type === "line" ? <AnalyticsProfileLines comparison={comparison} mode={mode} details={details} color={readingProfileColor} /> :
+        <>
+          <div className="analyticsChartScroller analyticsDesktopChart" role="region" aria-label="Reading profile graph by assessment period">
+            <div className="analyticsChartCanvas">
               <AnalyticsChartScale mode={mode} maxCount={maxCount} />
-              {period.total>0?<AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} />:<div className="analyticsUnassessed" role="status">Not assessed yet</div>}
+              <div className={`analyticsChartPeriods${focus ? " zoomed" : ""}`} style={{gridTemplateColumns:`repeat(${visiblePeriods.length || 1}, minmax(0, 1fr))`}}>
+                {visiblePeriods.map(period => <div className={`analyticsPeriodGroup${focus ? " focused" : ""}`}
+                  key={period.period} role="group" aria-label={PERIOD_MEANINGS[period.period]} data-enlarge={period.total > 0}
+                  onClick={event => expand(event,period)}>
+                  {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} />
+                    : <div className="analyticsUnassessed" role="status">Not assessed yet</div>}
+                  {period.total > 0 ? <button type="button" className="analyticsEnlargeButton" aria-haspopup="dialog"
+                    aria-label={`Enlarge ${period.period}, ${PERIOD_MEANINGS[period.period]} chart`}
+                    onClick={event => expand(event,period)}>{period.period}</button> : <strong>{period.period}</strong>}
+                  <small>{PERIOD_MEANINGS[period.period]}</small>
+                  <span>{period.total} assessed</span>
+                </div>)}
+              </div>
             </div>
-            {period.total>0&&<span className="analyticsMobileChartAction">Press chart to enlarge</span>}
           </div>
-        ))}
-      </div>
+
+          <div className="analyticsMobileChartStack">
+            {visiblePeriods.map(period => <div className="analyticsMobilePeriodCard" key={period.period}
+              role="group" aria-label={PERIOD_MEANINGS[period.period]} data-enlarge={period.total > 0}
+              onClick={event => expand(event,period)}>
+              <span className="analyticsMobilePeriodHead">
+                <span><strong>{period.period}</strong><small>{PERIOD_MEANINGS[period.period]}</small></span>
+                <em>{period.total} assessed</em>
+              </span>
+              <div className="analyticsMobileChartPlot">
+                <AnalyticsChartScale mode={mode} maxCount={maxCount} />
+                {period.total > 0 ? <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} />
+                  : <div className="analyticsUnassessed" role="status">Not assessed yet</div>}
+              </div>
+              {period.total > 0 && <button type="button" className="analyticsEnlargeButton analyticsMobileChartAction"
+                aria-haspopup="dialog" aria-label={`Enlarge ${period.period}, ${PERIOD_MEANINGS[period.period]} chart`}
+                onClick={event => expand(event,period)}>Enlarge chart</button>}
+            </div>)}
+          </div>
+        </>}
 
       <div className="analyticsLegend">
-        {READING_PROFILE_LABELS.map((label) => (
-          <span key={label}>
-            <span style={{ background: readingProfileColor(label) }} />
-            {label}
-          </span>
-        ))}
+        {READING_PROFILE_LABELS.map((label,index) => <span key={label}>
+          {type === "line" ? <svg aria-hidden="true" viewBox="0 0 25 11">
+            <path d="M0 5.5H25" fill="none" stroke={readingProfileColor(label)} strokeWidth="2.5" strokeDasharray={LINE_PATTERNS[index]} />
+          </svg> : <span style={{background:readingProfileColor(label)}} />}{label}
+        </span>)}
       </div>
-      <div className="analyticsComparisonTableWrap" tabIndex={0} role="region" aria-label="Reading profile comparison values"><table className="analyticsComparisonTable"><thead><tr><th>Reading profile</th>{profileComparisonData(chartPeriods,selection).selected.map(row=><th key={row.period}>{row.period}</th>)}</tr></thead><tbody>{profileComparisonData(chartPeriods,selection).rows.map(row=><tr key={row.label}><th scope="row">{row.label}</th>{row.values.map(value=><td key={value.period}>{value.assessed?value.count:'Not assessed'}</td>)}</tr>)}</tbody></table></div>
+      <ProfileChartDetails details={details} color={readingProfileColor} />
     </section>
   );
 }
 
 export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
+  const details = useProfileChartDetails();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(typeof document !== "undefined" ? document.activeElement : null);
   useEffect(() => {
@@ -311,7 +306,7 @@ export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
         <div className="analyticsChartDialogBody">
           <div className="analyticsEnlargedChartPlot">
             <AnalyticsChartScale mode={mode} maxCount={maxCount} />
-            <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} />
+            <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} />
           </div>
           <div className="analyticsChartDialogTotal">{period.total} assessed</div>
           <div className="analyticsLegend analyticsDialogLegend">
@@ -324,6 +319,7 @@ export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
           </div>
         </div>
       </section>
+      <ProfileChartDetails details={details} color={readingProfileColor} />
     </div>
   );
 }

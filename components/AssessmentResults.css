@@ -100,13 +100,12 @@
         .analyticsChartCanvas {
           position: relative;
           display: grid;
-          grid-template-columns: 60px minmax(750px, 1fr);
+          grid-template-columns: 48px minmax(0, 1fr);
           align-items: start;
-          min-width: 820px;
+          min-width: 0;
           padding-bottom: 16px;
           border-bottom: 1px solid var(--crl-line-strong);
         }
-        .analyticsProgressPanel.isPeriodFocused .analyticsChartCanvas { min-width: 660px; }
 
         .analyticsChartScale {
           display: flex;
@@ -124,7 +123,7 @@
         .analyticsChartPeriods {
           display: grid;
           grid-template-columns: repeat(3, minmax(230px, 1fr));
-          gap: 30px;
+          gap: clamp(10px,2vw,28px);
           min-width: 0;
         }
 
@@ -151,87 +150,62 @@
         .analyticsPeriodGroup > span { color: var(--crl-muted); font-size: 11px; font-weight: 700; }
 
         .analyticsBarCluster {
-          position: relative;
           display: flex;
-          align-items: flex-end;
           justify-content: center;
-          gap: 15px;
+          gap: clamp(4px,1.1vw,15px);
           height: 310px;
           border-bottom: 1px solid var(--crl-line);
         }
-
-        .analyticsPeriodGroup.focused .analyticsBarCluster {
-          gap: clamp(18px, 4vw, 42px);
-        }
-
-        .analyticsBarButton {
+        .analyticsBarColumn {
           position: relative;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-end;
-          align-items: center;
-          width: 42px;
-          height: 310px;
-          padding: 0;
-          border: 0;
-          background: transparent;
-          cursor: pointer;
-          transition: width 220ms ease-out, transform 180ms ease-out;
-          transform: translateY(0);
+          flex: 0 1 46px;
+          min-width: 0;
         }
-
-        .analyticsBarButton:hover:where(:not(.active,.selected,.isActive,.isSelected,.exportGreenButton,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current],[data-selected="true"])) { transform: translateY(-4px); }
-        .analyticsBarButton:active { transform: translateY(-1px) scale(.97); }
-        .analyticsBarButton:focus-visible { outline: 2px solid var(--crl-active-bg); outline-offset: 5px; }
-        .analyticsBarStatic { cursor: default; pointer-events: none; }
-        .analyticsBarStatic:hover:where(:not(.active,.selected,.isActive,.isSelected,.exportGreenButton,[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current],[data-selected="true"])),
-        .analyticsBarStatic:active { transform: none; }
-        .analyticsPeriodGroup.focused .analyticsBarButton { width: clamp(54px, 7vw, 84px); }
-
-        .analyticsBarValue {
-          position: absolute;
-          bottom: calc(var(--bar-height, 0%) + 7px);
-          color: var(--crl-muted);
-          font-size: 12px;
-          font-weight: 900;
-          pointer-events: none;
-          transition: bottom 220ms ease-out;
-        }
-
-        .analytics2dBar {
-          position: relative;
-          width: 34px;
-          height: var(--bar-height);
-          min-height: 1px;
-          background: var(--bar-color);
-          border: 1px solid rgba(20, 34, 55, .14);
-          border-bottom: 0;
-          border-radius: 5px 5px 0 0;
-          transition: height 240ms ease-out, width 220ms ease-out, opacity 180ms ease-out;
-          transform: scaleY(1);
-          transform-origin: bottom;
-          animation: analyticsBarRise 260ms ease-out both;
-        }
-        .analyticsPeriodGroup.focused .analytics2dBar { width: clamp(44px, 5vw, 62px); }
-        /* Role panels also style ordinary buttons. Keep graph geometry identical
-           in teacher, coordinator and body-portalled enlarged charts. */
         :is(.analyticsRedesign,.sharedAssessmentResults) .analyticsBarButton {
+          position: absolute;
+          inset: auto 0 0;
+          display: block;
           box-sizing: border-box;
+          width: 100%;
+          height: calc(max(2px,var(--bar-height)) + 20px);
           min-height: 0;
           padding: 0;
           border: 0;
-          border-radius: 0;
+          border-radius: 5px;
           background: transparent;
           color: inherit;
           font: inherit;
           overflow: visible;
-          flex-shrink: 0;
+          cursor: pointer;
+          transform: none;
+          transition: none;
+        }
+        .analyticsBarButton:focus-visible {
+          outline: 2px solid var(--crl-blue,#416fa7);
+          outline-offset: 2px;
+        }
+        .analyticsBarValue {
+          position: absolute;
+          inset: 0 0 auto;
+          text-align: center;
+          color: var(--crl-text);
+          font-size: clamp(10px,1.15vw,13px);
+          font-weight: 800;
+          pointer-events: none;
         }
         :is(.analyticsRedesign,.sharedAssessmentResults) .analytics2dBar {
           position: absolute;
+          inset-inline: 9%;
           bottom: 0;
           box-sizing: border-box;
+          min-height: 2px;
+          background: var(--bar-color);
+          border-radius: 5px 5px 0 0;
+          pointer-events: none;
+          height: calc(100% - 20px);
         }
+        .analyticsBarButton:is(:hover,:focus-visible) .analytics2dBar { filter: brightness(1.17); }
+
         .analyticsLegend {
           display: flex;
           flex-wrap: wrap;
@@ -728,15 +702,12 @@
         }
 
         .analyticsEnlargedChartPlot .analyticsChartScale,
-        .analyticsEnlargedChartPlot .analyticsBarCluster,
-        .analyticsEnlargedChartPlot .analyticsBarButton { height: min(390px, 52dvh); }
+        .analyticsEnlargedChartPlot .analyticsBarCluster { height: min(390px, 52dvh); }
         .analyticsEnlargedChartPlot .analyticsChartScale { padding-right: 0; }
         .analyticsEnlargedChartPlot .analyticsBarCluster {
-          gap: clamp(10px, 4vw, 28px);
-          padding-left: 10px;
+          gap: clamp(5px, 2.5vw, 28px);
         }
-        .analyticsEnlargedChartPlot .analyticsBarButton { width: clamp(34px, 10vw, 68px); }
-        .analyticsEnlargedChartPlot .analytics2dBar { width: clamp(28px, 7vw, 54px); }
+        .analyticsEnlargedChartPlot .analyticsBarColumn { flex-basis:68px; }
         .analyticsChartDialogTotal {
           margin-top: 9px;
           color: var(--crl-muted);
@@ -882,14 +853,7 @@
             border-radius: 12px;
             background: var(--crl-soft);
             color: var(--crl-ink);
-            cursor: pointer;
             text-align: left;
-            transition: border-color 180ms ease-out, transform 180ms ease-out, background-color 180ms ease-out;
-          }
-          .analyticsMobilePeriodCard:active { transform: scale(.985); }
-          .analyticsMobilePeriodCard:focus-visible {
-            outline: 2px solid var(--crl-active-bg);
-            outline-offset: 3px;
           }
           .analyticsMobilePeriodHead {
             display: flex;
@@ -916,8 +880,7 @@
             border-bottom: 1px solid var(--crl-line-strong);
           }
           .analyticsMobileChartPlot .analyticsChartScale,
-          .analyticsMobileChartPlot .analyticsBarCluster,
-          .analyticsMobileChartPlot .analyticsBarButton { height: 190px; }
+          .analyticsMobileChartPlot .analyticsBarCluster { height: 190px; }
           .analyticsMobileChartPlot .analyticsChartScale {
             position: static;
             padding-right: 0;
@@ -929,10 +892,7 @@
             justify-content: space-around;
             gap: 5px;
             min-width: 0;
-            padding-left: 8px;
           }
-          .analyticsMobileChartPlot .analyticsBarButton { width: min(12vw, 42px); }
-          .analyticsMobileChartPlot .analytics2dBar { width: min(8vw, 30px); }
           .analyticsMobileChartPlot .analyticsBarValue { font-size: 10px; }
           .analyticsMobileChartAction {
             color: var(--crl-active-bg);
@@ -992,15 +952,137 @@
 html[data-crl-theme="dark"] .sharedAssessmentResults{--crl-ink:#e3edf9;--crl-text:#d4e1ef;--crl-muted:#a6b7cc;--crl-line:#34475f;--crl-line-strong:#506782;--crl-soft:#1c2b3e;--crl-surface:#142337}
 .sharedAssessmentResults .toolbarButton{border:1px solid var(--crl-line-strong);border-radius:9px;background:var(--crl-surface);color:var(--crl-ink);padding:10px 15px;font-weight:700;cursor:pointer}
 
-.analyticsComparisonTableWrap{overflow-x:auto;margin-top:16px}.analyticsComparisonTable{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}.analyticsComparisonTable th,.analyticsComparisonTable td{padding:10px;border:1px solid var(--crl-line);text-align:left;color:var(--crl-text)}
 /* Strong scoped rules outrank each role's generic important button palette. */
 html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualPrintButton,html .sharedAssessmentResults .analyticsIndividualPrint button.individualPrintButton{background:#7451ad!important;border-color:#7451ad!important;color:#fff!important}
 html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualExportButton,html .sharedAssessmentResults .analyticsIndividualPrint button.individualExportButton{background:#287c53!important;border-color:#287c53!important;color:#fff!important}
 @media(hover:hover) and (pointer:fine){html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualPrintButton:hover:enabled,html .sharedAssessmentResults .analyticsIndividualPrint button.individualPrintButton:hover:enabled{background:#624096!important;border-color:#624096!important}html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.individualExportButton:hover:enabled,html .sharedAssessmentResults .analyticsIndividualPrint button.individualExportButton:hover:enabled{background:#20623f!important;border-color:#20623f!important}}
-:is(.analyticsRedesign,.sharedAssessmentResults) .analyticsPeriodGroup[role=button]{cursor:pointer;border-radius:10px;transition:background-color .16s,box-shadow .16s}
-:is(.analyticsRedesign,.sharedAssessmentResults) .analyticsPeriodGroup[role=button]:focus-visible{outline:2px solid var(--crl-active-bg,#3978b5);outline-offset:4px}
-@media(hover:hover) and (pointer:fine){:is(.analyticsRedesign,.sharedAssessmentResults) .analyticsPeriodGroup[role=button]:hover{background:var(--crl-soft,#f2f6fb);box-shadow:0 0 0 1px var(--crl-line,#dbe3ee)}}
-:is(.analyticsRedesign,.sharedAssessmentResults) .analyticsBarButton,:is(.analyticsRedesign,.sharedAssessmentResults) .analyticsBarButton:hover,:is(.analyticsRedesign,.sharedAssessmentResults) .analyticsBarButton:active{transform:none;cursor:inherit;pointer-events:none}
+/* The chart marks and the enlargement action are independent controls. */
+.analyticsProgressPanel [data-enlarge="true"] { cursor: pointer; }
+.analyticsPeriodGroup[data-enlarge="true"] { border-radius: 10px; }
+@media (hover:hover) and (pointer:fine) {
+  .analyticsPeriodGroup[data-enlarge="true"]:hover { background: var(--crl-soft,#f2f6fb); }
+}
+.analyticsProgressPanel .analyticsEnlargeButton {
+  justify-self: center;
+  min-height: 36px;
+  border: 1px solid var(--crl-line);
+  border-radius: 8px;
+  padding: 5px 12px;
+  background: var(--crl-surface-2);
+  color: var(--crl-text);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.analyticsProgressPanel .analyticsMobileChartAction { min-height: 44px; }
+.analyticsChartControls { display: flex; gap: 10px; flex-wrap: wrap; }
+.analyticsChartControls .analyticsModeSwitch button {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+}
+.analyticsChartControls .analyticsModeSwitch button:focus-visible { outline-offset: -3px; }
+.analyticsChartType { background: #eaf5ed; border-color: #c0dacb; }
+.analyticsChartControls .analyticsChartType button { color: #285e43; border-color: #c0dacb; }
+.analyticsChartControls .analyticsChartType button.active { background: #cbe8d6; color: #17452e; }
+.analyticsChartType svg { width: 21px; height: 21px; }
+html[data-crl-theme="dark"] .analyticsChartType { background: #203a30; border-color: #436e58; }
+html[data-crl-theme="dark"] .analyticsChartType button { color: #b9e0c8; border-color: #436e58; }
+html[data-crl-theme="dark"] .analyticsChartType button.active { background: #3e7258; color: #fff; }
+
+.analyticsLineChart {
+  --line-plot-height: clamp(210px,35vw,320px);
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  gap: 8px;
+  padding: 24px 0 0;
+  min-width: 0;
+}
+.analyticsLineAxis {
+  position: relative;
+  height: var(--line-plot-height);
+  width: 5ch;
+  color: var(--crl-muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+.analyticsLineAxis span { position: absolute; right: 0; transform: translateY(50%); }
+.analyticsLineField { min-width: 0; padding-inline: clamp(37px,6vw,78px); }
+.analyticsLinePlot { position: relative; height: var(--line-plot-height); }
+.analyticsLineDrawing { display: block; width: 100%; height: 100%; overflow: visible; }
+.analyticsLineGrid { stroke: var(--crl-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.analyticsLineDrawing path { stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.analyticsProgressPanel .analyticsLinePoint {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%,-50%);
+  cursor: pointer;
+}
+.analyticsProgressPanel .analyticsLinePoint:is(:hover,:focus-visible,:active) {
+  transform: translate(-50%,-50%);
+  z-index: 1;
+}
+.analyticsLinePoint span {
+  display: grid;
+  place-items: center;
+  min-width: 12px;
+  min-height: 12px;
+  padding: 0 2px;
+  border: 2px solid var(--crl-surface,#fff);
+  border-radius: 20px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.analyticsLinePoint:hover span,.analyticsLinePoint:focus-visible span { box-shadow: 0 0 0 2px var(--crl-blue,#416fa7); }
+.analyticsLinePeriods { position: relative; min-height: 56px; padding-top: 20px; }
+.analyticsLinePeriods > div {
+  position: absolute;
+  display: grid;
+  gap: 3px;
+  width: 78px;
+  transform: translateX(-50%);
+  text-align: center;
+  color: var(--crl-text);
+  font-size: 13px;
+}
+.analyticsLinePeriods small { color: var(--crl-muted); font-size: 11px; }
+.analyticsLegend svg { width: 25px; height: 11px; overflow: visible; }
+.analyticsProfileHint {
+  position: fixed;
+  z-index: 12000;
+  visibility: hidden;
+  box-sizing: border-box;
+  width: min(320px,calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--crl-line-strong,#b3c1d2);
+  border-radius: 12px;
+  background: var(--crl-surface,#fff);
+  color: var(--crl-text,#1a2b4c);
+  box-shadow: 0 8px 24px #0003;
+  font: 14px/1.4 Arial,sans-serif;
+}
+.analyticsHintPeriod { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 800; }
+.analyticsHintProfile + .analyticsHintProfile { border-top: 1px solid var(--crl-line); padding-top: 8px; margin-top: 8px; }
+.analyticsHintProfile strong { display: flex; align-items: center; gap: 6px; }
+.analyticsHintProfile i { flex: 0 0 8px; height: 8px; border-radius: 50%; }
+.analyticsHintProfile p { margin: 4px 0 0; }
+.analyticsProfileHint small { display: block; margin-top: 9px; color: var(--crl-muted,#55667a); }
+@media (max-width: 450px) {
+  .analyticsLineAxis { width: 4.3ch; font-size: 11px; }
+  .analyticsLinePeriods > div { width: 68px; }
+}
 .analyticsIndividualPrint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}.analyticsIndividualPrint>small{flex-basis:100%;font-size:12px;line-height:1.5;color:var(--crl-muted,#637389)}.analyticsIndividualPrint button.toolbarButton{min-height:44px;max-width:100%}
 
 .learnerResultHeader {

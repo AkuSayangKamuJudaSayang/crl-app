@@ -1,11 +1,23 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),React=require('react'),{renderToStaticMarkup}=require('react-dom/server'),postcss=require('postcss');
 (async()=>{
  const load=require('./load-ui-component.cjs'),shared=await load('components/SharedAssessmentResults.jsx'),labels=['Low Emerging Reader','High Emerging Reader','Developing Reader','Transitioning Reader','Reading At Grade Level'];
- let expanded=[],stopped=0;const periods=['BoSY','MoSY','EoSY'].map(period=>({period,total:period==='EoSY'?0:10,profiles:labels.map((label,i)=>({label,count:2,percent:20}))}));
- const tree=shared.ReadingProfileProgressChart({periods,mode:'percent',onModeChange(){},onFocus(){},onExpand:p=>expanded.push(p),selection:'all',onSelectionChange(){}}),nodes=[];
- const visit=n=>{if(!n||typeof n!=='object')return;nodes.push(n);React.Children.forEach(n.props?.children,visit);};visit(tree);
- const groups=nodes.filter(n=>n.props?.className?.startsWith('analyticsPeriodGroup'));assert.equal(groups.length,3);for(const node of groups.slice(0,2)){assert.equal(node.props.role,'button');assert.equal(node.props.tabIndex,0);assert.equal(node.props['aria-haspopup'],'dialog');node.props.onClick({stopPropagation(){stopped++;}});node.props.onKeyDown({key:'Enter',preventDefault(){},stopPropagation(){stopped++;}});node.props.onKeyDown({key:' ',preventDefault(){},stopPropagation(){stopped++;}});}assert.deepEqual(expanded,['BoSY','BoSY','BoSY','MoSY','MoSY','MoSY']);assert.equal(stopped,6);assert.equal(groups[2].props.role,'group');groups[2].props.onClick({stopPropagation(){}});assert.equal(expanded.length,6);
- const html=renderToStaticMarkup(tree);assert.ok(!/<button[^>]*class="analyticsBarButton/.test(html));assert.equal((html.match(/class="analyticsBarButton analyticsBarStatic"/g)||[]).length,20);assert.ok(html.includes('Not assessed yet'));
+ const periods=['BoSY','MoSY','EoSY'].map(period=>({period,total:period==='EoSY'?0:10,profiles:labels.map(label=>({label,count:2,percent:20}))}));
+ const html=renderToStaticMarkup(React.createElement(shared.ReadingProfileProgressChart,{periods,mode:'percent',onModeChange(){},onExpand(){},selection:'all',onSelectionChange(){}}));
+ assert.equal((html.match(/class="analyticsBarButton"/g)||[]).length,20);
+ assert.equal((html.match(/aria-haspopup="dialog"/g)||[]).length,4);
+ assert.ok(html.includes('Not assessed yet'));
+ assert.match(html,/BoSY. Low Emerging Reader: 2 learners \(20%\)/);
+ assert.match(html,/aria-description="Recognizes most letters and sounds/);
+ assert.ok(html.includes('aria-label="Line graph"'));
+ assert.doesNotMatch(html,/analyticsComparisonTable|Compare reading profiles across timelines|<table/);
+ const marks=await load('components/ReadingProfileChartMarks.jsx'),{profileComparisonData}=await import('../lib/profileComparison.mjs');
+ const gap=[periods[0],{...periods[1],total:0},{...periods[2],total:4,profiles:[{label:labels[0],count:4,percent:100}]}];
+ const renderLine=(selection,mode)=>renderToStaticMarkup(React.createElement(marks.AnalyticsProfileLines,{comparison:profileComparisonData(gap,selection),mode,details:{},color:()=> '#243e62'}));
+ const line=renderLine('all','percent');
+ assert.match(line,/d="M 0 80  M 100 0"/);assert.match(line,/MoSY<\/strong><small>Not assessed/);
+ assert.match(line,/EoSY. High Emerging Reader: 0 learners \(0%\)/);
+ assert.match(renderLine('BoSY-EoSY','count'),/d="M 0 50 L 100 0"/);
+ assert.doesNotMatch(renderLine('BoSY-EoSY','count'),/MoSY/);
  const css=postcss.parse(fs.readFileSync('components/AssessmentResults.css','utf8')),palette={};css.walkRules(rule=>{if(rule.selector.startsWith('html[data-crl-theme] .analyticsIndividualPrint button.toolbarButton.')){const name=rule.selector.includes('individualPrintButton')?'print':'export',state=rule.selector.includes(':hover')?'hover':'normal';for(const d of rule.nodes)if(d.prop==='background'){assert.ok(d.important);palette[name+state]=d.value;}}});assert.equal(palette.printnormal,'#7451ad');assert.equal(palette.exportnormal,'#287c53');assert.notEqual(palette.printhover,palette.printnormal);assert.notEqual(palette.exporthover,palette.exportnormal);
  const teacher=fs.readFileSync('app/teacher/page.jsx','utf8'),coord=fs.readFileSync('components/CoordinatorAnalytics.jsx','utf8');assert.ok(!teacher.includes('CLEAN_PRINT_HINT')&&!coord.includes('CLEAN_PRINT_HINT'));assert.ok(teacher.includes('.statCardWide{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}'));
  const source=fs.readFileSync('components/CoordinatorRecords.jsx','utf8'),directory=fs.readFileSync('components/CoordinatorRecordDirectory.module.css','utf8');assert.ok(source.includes('className={styles.recordPrintButton}')&&source.includes('className={styles.recordExportButton}'));assert.match(directory,/\.list\{margin-top:24px;/);
@@ -13,5 +25,5 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),React=require('
  const vm=require('node:vm'),statusContext=vm.createContext({});vm.runInContext(teacher.slice(teacher.indexOf('function statusForLearner('),teacher.indexOf('/* ---------------------------------------------------------------------------',teacher.indexOf('function statusForLearner('))),statusContext);
  for(let mask=0;mask<8;mask++){const completed=['BoSY','MoSY','EoSY'].filter((_,i)=>mask&(1<<i)),rows=completed.map(assessment_period=>({learner_id:5,assessment_period,is_completed:true}));rows.push({learner_id:6,assessment_period:'EoSY',is_completed:true},{learner_id:5,assessment_period:'EoSY',is_completed:false});assert.equal(statusContext.statusForLearner(5,rows).label,mask===7?'All Assessment Completed':completed.length?'Completed: '+completed.join(' and '):'No Assessment');}
  assert.ok(fs.readFileSync('components/SystemAdminDashboard.jsx','utf8').includes("'Account approvals',\n  'Unlock requests',\n  'Logs'"));
- console.log('PASS real chart period hit areas and keyboard actions, unassessed exclusion, static bars, persistent scoped purple/green palette with separate hover colors, centered EoSY, spaced directory, styled record actions, removed analytics hint and role-filtered approvals');
+ console.log('PASS labelled chart marks, separate enlargement buttons, unassessed periods and graph controls, persistent scoped purple/green palette with separate hover colors, centered EoSY, spaced directory, styled record actions, removed analytics hint and role-filtered approvals');
 })().catch(e=>{console.error(e);process.exitCode=1;});

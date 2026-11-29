@@ -1,5 +1,30 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-29.7 — Dashboard shortcuts and reading profile graphs
+
+Date: 29 November 2026, Asia/Manila.
+
+The teacher dashboard stacks three equal-width task buttons with larger
+right-aligned icons. Analytics replaces the numeric table beneath the chart
+with interactive bar and line views. The chart type, percentage or count,
+and all-period or pairwise controls can be combined. Reading profile marks
+show the assessed values and a plain-language Grade 3 profile description
+from DepEd Memorandum No. 064, s. 2025, Annex C.
+
+Updated the teacher page, dashboard skeleton, shared teacher/coordinator
+chart components and styles, regression checks and PWA shell v139. The
+existing bar enlargement and printable analytics report remain available.
+The release targets GitHub main and Railway production. No schema migration,
+data conversion or dependency changes are required. The previous release
+can be restored without changing stored records.
+
+Clean install, dependency audit with zero findings, assessment regression
+suite and production build passed. Browser checks verified the dashboard at
+nine widths in both themes and used synthetic rosters in the built teacher
+app at 320, 390, 800 and 1440 px. Checks covered chart switches, percentages
+and counts, all timeline pairs, missing data, keyboard, mouse and touch
+tooltips, and bar enlargement.
+
 ## CRL-2026-11-29.6 — Teacher dashboard alignment
 
 Date: 29 November 2026, Asia/Manila.

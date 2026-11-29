@@ -12232,11 +12232,10 @@ export default function TeacherPage() {
 
 
         .analyticsProgressTools{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:0 0 16px;margin-bottom:4px;border-bottom:1px solid var(--crl-line)}
-        .analyticsProgressTools p{font:13px/1.5 Arial,sans-serif;color:var(--crl-muted);margin:0;max-width:410px}
         .analyticsProgressTools .analyticsComparisonSwitch{justify-content:flex-start}
         .analyticsProgressTools .analyticsComparisonSwitch button{min-height:44px;padding:10px 13px;font:500 13px/1.4 Arial,sans-serif}
         .analyticsUnassessed{height:310px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;border:1px dashed var(--crl-line);border-radius:10px;color:var(--crl-muted);font:14px/1.5 Arial,sans-serif;box-sizing:border-box}
-        @media(max-width:760px){.analyticsProgressTools{gap:10px}.analyticsProgressTools .analyticsComparisonSwitch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.analyticsProgressTools p{font-size:12px}.analyticsMobileChartPlot .analyticsUnassessed{height:190px}}
+        @media(max-width:760px){.analyticsProgressTools{gap:10px}.analyticsProgressTools .analyticsComparisonSwitch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.analyticsMobileChartPlot .analyticsUnassessed{height:190px}}
         @media(min-width:721px){.bentoBlocks{grid-template-columns:repeat(3,minmax(0,1fr))}}
         /* Equal-height overview and navigation on wide screens; touch layouts stack. */
         @media(min-width:1025px){.bentoGrid{align-items:stretch}.bentoHome{height:100%;box-sizing:border-box;align-content:stretch}.bentoHomeReveal{height:100%}.bentoHomeBody{display:flex;flex-direction:column}.homeStatsGrid{align-content:stretch;flex:1}.homeStatsGrid .statCard{display:flex;flex-direction:column;justify-content:center;min-height:90px}.bentoBlocks{align-content:stretch;grid-auto-rows:minmax(150px,1fr)}}
@@ -12287,9 +12286,19 @@ export default function TeacherPage() {
         .rosterPeriodContent { display:grid; justify-items:center; gap:5px; text-align:center; overflow-wrap:anywhere; }
         .rosterPeriodContent .badge { max-width:100%; white-space:normal; line-height:1.35; }
         .rosterLearner .inlineActions { display:grid; grid-template-columns:repeat(2,minmax(0,auto)); gap:6px; margin:0; }
-        .bentoTile .bentoLabel { min-width:0; max-width:100%; overflow-wrap:anywhere; }
-        .bentoBlocks { grid-template-columns:repeat(2,minmax(0,1fr)); }
-        .bentoTile[data-tab="recommendations"] { grid-column:1/-1; }
+        .bentoBlocks { grid-template-columns:minmax(0,1fr); }
+        .bentoBlocks .bentoTile {
+          flex-direction:row; align-items:center; justify-content:space-between;
+          min-height:104px; gap:clamp(12px,2vw,26px); padding:clamp(16px,2.2vw,30px);
+        }
+        .bentoBlocks .bentoLabel {
+          min-width:0; overflow-wrap:anywhere; font-size:clamp(19px,2vw,27px);
+          font-weight:650;
+        }
+        .bentoBlocks .bentoIcon {
+          flex:none; width:clamp(54px,5vw,78px); height:clamp(54px,5vw,78px);
+        }
+        .bentoBlocks .bentoIcon svg { width:clamp(32px,3.1vw,47px); height:clamp(32px,3.1vw,47px); }
         .bentoHome { display:flex; flex-direction:column; }
         .bentoHomeReveal { flex:1; min-height:0; height:auto; }
         .teacherAnalyticsPreview { display:none; }
@@ -12297,7 +12306,7 @@ export default function TeacherPage() {
         .teacherAnalyticsCompact svg { width:19px; height:19px; }
         @media(min-width:1025px) {
           .bentoGrid { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
-          .bentoBlocks { grid-auto-rows:minmax(235px,1fr); }
+          .bentoBlocks { grid-auto-rows:minmax(145px,1fr); }
         }
         @media(min-width:1180px) {
           .bentoGrid { grid-template-columns:minmax(0,1.15fr) minmax(246px,.84fr) minmax(0,1.1fr); }
@@ -12663,20 +12672,9 @@ export default function TeacherPage() {
                       )
                     }
                   >
-                    <span
-                      className="bentoIcon"
-                      aria-hidden="true"
-                    >
+                    <span className="bentoLabel">{tab.label}</span>
+                    <span className="bentoIcon" aria-hidden="true">
                       <TeacherMenuIcon name={tab.id} />
-                    </span>
-
-                    <span className="bentoLabel">
-                      {tab.id === "recommendations" ? (
-                        <><span>Recommendations</span><span>and Interventions</span></>
-                      ) : (
-                        <><span>{tab.label.split(" ")[0]}</span>
-                        {tab.label.includes(" ") && <span>{tab.label.split(" ").slice(1).join(" ")}</span>}</>
-                      )}
                     </span>
                   </button>
                 )

@@ -58,15 +58,17 @@
 
 @media(min-width:1025px){.teacherHome{align-items:stretch}.teacherHome .overviewBody{flex:1}.teacherHome .metrics{flex:1;grid-auto-rows:minmax(90px,1fr)}.teacherHome .menu{align-content:stretch;grid-auto-rows:minmax(150px,1fr)}}
 
-.teacherHome .menu{grid-template-columns:repeat(2,minmax(0,1fr))}
-.teacherHome .menuCard:last-child{grid-column:1/-1}
+.teacherHome .menu{grid-template-columns:minmax(0,1fr)}
+.teacherHome .menuCard{flex-direction:row-reverse;align-items:center;min-height:104px;padding:clamp(16px,2.2vw,30px);gap:clamp(12px,2vw,26px)}
+.teacherHome .menuCard .icon{width:clamp(54px,5vw,78px);height:clamp(54px,5vw,78px);flex:none}
+.teacherHome .menuCard .lines{flex:1}
 .teacherHome .metrics>.card:nth-last-child(-n+2){grid-column:1/-1}
 .overviewProfile{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--crl-line);border-radius:16px;min-height:90px}
 .overviewProfile>.shape{width:clamp(60px,6.5vw,98px);height:clamp(60px,6.5vw,98px);border-radius:50%}
 .analyticsPreview{display:none}
 @media(min-width:1025px){
   .teacherHome{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-  .teacherHome .menu{grid-auto-rows:minmax(235px,1fr)}
+  .teacherHome .menu{grid-auto-rows:minmax(145px,1fr)}
 }
 @media(min-width:1180px){
   .teacherHome{grid-template-columns:minmax(0,1.15fr) minmax(246px,.84fr) minmax(0,1.1fr)}

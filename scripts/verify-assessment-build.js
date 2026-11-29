@@ -934,7 +934,7 @@ if (!/if \(existingSession\?\.signedOut\) return;/.test(teacherPreloadSource)) {
   );
 }
 if (
-  !/crla-pwa-v138/.test(serviceWorkerSource) ||
+  !/crla-pwa-v139/.test(serviceWorkerSource) ||
   !/event\.waitUntil\(warmAppShell\(\)\)/.test(serviceWorkerSource) ||
   !/await cacheDocumentDependencies\(response\)/.test(serviceWorkerSource) ||
   !/url\.pathname\.startsWith\("\/_next\/static\/"\)/.test(serviceWorkerSource)
@@ -2062,6 +2062,8 @@ if (
   !/event\.stopPropagation\(\)/.test(teacherPageSource) ||
   /className="analyticsChartFocus"/.test(teacherPageSource) ||
   !/className="analytics2dBar"/.test(teacherPageSource) ||
+  !/AnalyticsProfileLines/.test(teacherPageSource) ||
+  /analyticsComparisonTable/.test(teacherPageSource) ||
   /analytics3d/.test(teacherPageSource) ||
   !/analyticsMiscueLedger/.test(teacherPageSource) ||
   !/formatAnalyticsMiscueType/.test(teacherPageSource) ||

@@ -5,6 +5,21 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Reading profile progress charts — CRL-2026-11-29.7
+
+Both chart types use the same scoped, completed assessment counts. Percentage
+values are rounded within each period using that period's assessed learners.
+The line view shows one series per profile. A period without completed
+results breaks the series, while zero learners in a profile within an assessed
+period plots at zero. Two selected periods can be compared directly.
+
+Bar and point details open on hover, keyboard focus or tap. Overlapping
+points show all profiles at that coordinate. The definitions summarize the
+Grade 3 column of DepEd Memorandum No. 064, s. 2025, Annex C. This chart
+compares class distributions. Individual progress remains in learner results.
+The on-screen chart supersedes the table under the graph. Print Analytics
+continues to provide the existing printable bars and figures.
+
 ## Analytics timeline preview — CRL-2026-11-29.5
 
 On desktop, Analytics sits between Overview and the main task tiles. The

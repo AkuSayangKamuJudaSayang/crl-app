@@ -41,7 +41,7 @@ html=renderToStaticMarkup(React.createElement(ArchiveBrowser,{rows,grouped:false
 html=renderToStaticMarkup(React.createElement(ArchiveBrowser,{rows,grouped:false,busy:false,onDownload(){}}));assert(!html.includes('Delete all'),'Teacher view without a purge callback has no accidental destructive controls');
 const Shared=await require('./load-ui-component.cjs')('components/SharedAssessmentResults.jsx');
 html=renderToStaticMarkup(React.createElement(Shared.ReadingProfileProgressChart,{periods,mode:'percent',selection:'all',onModeChange(){},onFocus(){},onExpand(){},onSelectionChange(){}}));
-assert(html.includes('Reading Profile Progress'));assert(html.includes('Timelines to compare'));assert(html.includes('analyticsComparisonTable'));
+assert(html.includes('Reading Profile Progress'));assert(html.includes('Timelines to compare'));assert(html.includes('Line graph'));assert(!html.includes('analyticsComparisonTable'));
 const dashboard=fs.readFileSync(new URL('../app/admin/AdminDashboard.jsx',import.meta.url),'utf8');
 assert(dashboard.startsWith('"use client";'),'Coordinator shell keeps its client boundary before imports');assert(!dashboard.includes('"Live Assessments"'));assert(!dashboard.includes('"Archive"'));assert(fs.readFileSync('components/SystemAdminDashboard.jsx','utf8').includes('<LearnerArchives'));assert(dashboard.includes('View Details'));assert(dashboard.includes('<AuditDetailsDialog'));assert(fs.readFileSync(new URL('../components/AuditDetailsDialog.jsx',import.meta.url),'utf8').includes('title="Details"'));
 assert(!fs.existsSync(new URL('../components/CoordinatorBackups.jsx',import.meta.url)));
