@@ -5,6 +5,24 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Chart tooltips and learner drill-downs — CRL-2026-11-30.5
+
+Enlarged profile bar charts show names by reading profile within the
+chosen timeline. Metric bars show learner names grouped by recorded
+score or refresher level. Metric line legends isolate a series with
+an independent timeline selector. Lists and the graphics use the same
+latest completed class-scoped records. Names stay in the detail
+dialogs. The previously requested timeline learner buttons remain
+removed.
+
+Part 1 bars stack the four refresher levels and show each count in the
+tooltip. Part 1 lines track each level separately. Other lines compare
+one average across periods. Miscues use the mean number of recorded
+miscues per scored passage. The correct-answers chart averages each
+learner's sum of recorded letter, word and comprehension answers.
+Record omissions and skipped tasks remain outside the applicable
+measurement. Printed profile reports continue to use aggregate data.
+
 ## Assessment metrics comparison — CRL-2026-11-30.4
 
 Teacher and coordinator Analytics reuse the authorized class scope and

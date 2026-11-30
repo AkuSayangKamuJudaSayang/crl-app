@@ -1277,3 +1277,7 @@ html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
 .analyticsLearnerList li + li { border-top:1px solid var(--crl-line,#dbe3ee); }
 .analyticsLearnerList small, .analyticsLearnerListEmpty { color:var(--crl-muted,#52637a); }
 .analyticsLearnerListEmpty { margin:0; padding:9px 10px; font-size:14px; }
+
+.analyticsPeriodLearners { margin-top:22px; }
+.analyticsPeriodLearners h2 { margin:0; font:700 18px/1.35 Arial,sans-serif; }
+.analyticsLearnerSwatch { width:10px; height:10px; border-radius:3px; flex:none; }

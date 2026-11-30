@@ -1,5 +1,28 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-30.5 — Chart tooltips and learner drill-downs
+
+Date: 30 November 2026, Asia/Manila.
+
+Enlarged reading-profile bar charts now show learner names grouped by
+profile inside the current timeline dialog. Assessment metrics have
+larger charts, bar and line modes, and tooltips on the marks. The
+stacked Part 1 bar tooltip shows counts for all four refresher levels.
+Select a metric bar for scores and learners. Select a line legend to
+compare the chosen series and see its learners for all three periods
+or any pair.
+
+Miscues and correct answers now average the recorded values per
+learner. The charts retain saved zeroes and exclude missing results.
+Teacher and coordinator views share the metric calculations and
+authorized learner scope. Updated the analytics UI, score groups,
+regression checks, and PWA cache v147. The database schema is unchanged.
+
+Clean install, zero-finding dependency audit, assessment regressions
+and production build passed. Synthetic browser checks covered
+in-dialog profile rosters, metric averages, tooltips, score groups,
+single-series comparisons, the coordinator view and touch at 320 px.
+
 ## CRL-2026-11-30.4 — Assessment metric charts and transferee panel
 
 Date: 30 November 2026, Asia/Manila.

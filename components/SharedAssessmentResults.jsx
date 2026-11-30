@@ -140,13 +140,13 @@ function AnalyticsProfileLegend({onSelect}) {
   </div>;
 }
 
-function AnalyticsLearnerList({ rows, showSection }) {
+export function AnalyticsLearnerList({ rows, showSection, emptyText = "No learners in this profile." }) {
   return rows.length ? <ul className="analyticsLearnerList">
     {rows.map(learner => <li key={learner.id}>
       <span>{learner.name}</span>
       {showSection && learner.section && <small>{learner.section}</small>}
     </li>)}
-  </ul> : <p className="analyticsLearnerListEmpty">No learners in this profile.</p>;
+  </ul> : <p className="analyticsLearnerListEmpty">{emptyText}</p>;
 }
 
 function AnalyticsLineDetailDialog({ profile, periods, mode, grouping, initialSelection, learnerLists, showSection, onClose }) {
@@ -304,7 +304,7 @@ export function ReadingProfileProgressChart({
   );
 }
 
-export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
+export function AnalyticsPeriodChartDialog({ period, periods, mode, learnerLists = {}, showSection, onClose }) {
   const details = useProfileChartDetails();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(typeof document !== "undefined" ? document.activeElement : null);
@@ -360,13 +360,27 @@ export function AnalyticsPeriodChartDialog({ period, periods, mode, onClose }) {
           </div>
           <button type="button" autoFocus onClick={onClose} aria-label="Close enlarged chart">×</button>
         </header>
-        <div className="analyticsChartDialogBody">
+        <div className="analyticsChartDialogBody" tabIndex={0}>
           <div className="analyticsEnlargedChartPlot">
             <AnalyticsChartScale mode={mode} maxCount={maxCount} />
             <AnalyticsPeriodBars period={period} mode={mode} maxCount={maxCount} details={details} />
           </div>
           <div className="analyticsChartDialogTotal">{period.total} assessed</div>
           <AnalyticsProfileLegend />
+          <section className="analyticsPeriodLearners" aria-label="Learners by reading profile">
+            <h2>Learners by reading profile</h2>
+            <div className="analyticsLearnerGroups">
+              {period.profiles.map(profile => (
+                <section className="analyticsLearnerGroup" key={profile.label}>
+                  <h3>
+                    <i className="analyticsLearnerSwatch" style={{ background: readingProfileColor(profile.label) }} aria-hidden="true" />
+                    {profile.label} <span>{profile.count}</span>
+                  </h3>
+                  <AnalyticsLearnerList rows={learnerLists[period.period]?.[profile.label] || []} showSection={showSection} />
+                </section>
+              ))}
+            </div>
+          </section>
         </div>
       </section>
       <ProfileChartDetails details={details} color={readingProfileColor} />

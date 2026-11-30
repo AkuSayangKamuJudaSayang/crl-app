@@ -55,14 +55,14 @@ export default function CoordinatorAnalytics({api,refreshKey=0}){
    loadingRecords?<WorkspaceLoading label="Loading reading analytics…" variant="records"/>:
    records?<><div className={styles.learnerRecordHeading}><div><strong>{records.section}</strong><span>School Year {year}–{Number(year)+1}</span></div><div className={styles.assignedTeacherSummary}><strong>Assigned teacher: {records.assignedTeacherName||'No assigned teacher'}</strong><span>{records.learners?.length||0} enrolled learners</span></div></div>
     <div className="sharedAssessmentResults analyticsRedesign">
-      <ReadingAnalyticsWorkspace metrics={metrics} selection={selection} onSelectionChange={setSelection} reports={<AnalyticsReportActions report={{
+      <ReadingAnalyticsWorkspace metrics={metrics} showSection={section==='all'} selection={selection} onSelectionChange={setSelection} reports={<AnalyticsReportActions report={{
         title:`Reading Profile Analytics · ${selectedYear?.label||year} · ${records.section||"Section"}`,periods,selection,mode,lineGrouping,
         scope:{schoolName:records.assignedTeacher?.schoolName||records.schoolName,schoolId:records.schoolId,year:selectedYear?.label||year,section:records.section,teacherName:records.assignedTeacherName||''}
       }} onError={setPrintError} />}>
         <ReadingProfileProgressChart periods={periods} learnerLists={learnerLists} singleGraph={section==='all'} mode={mode} onModeChange={setMode} focus={focus} onFocus={setFocus} selection={selection} onSelectionChange={setSelection} onExpand={setExpanded} lineGrouping={lineGrouping} onLineGroupingChange={setLineGrouping}/>
       </ReadingAnalyticsWorkspace>
     </div>
-    {expanded&&typeof document!=="undefined"?createPortal(<div className="sharedAssessmentResults"><AnalyticsPeriodChartDialog period={periods.find(row=>row.period===expanded)} periods={periods} mode={mode} onClose={()=>setExpanded(null)}/></div>,document.body):null}
+    {expanded&&typeof document!=="undefined"?createPortal(<div className="sharedAssessmentResults"><AnalyticsPeriodChartDialog period={periods.find(row=>row.period===expanded)} periods={periods} mode={mode} learnerLists={learnerLists} showSection={section==='all'} onClose={()=>setExpanded(null)}/></div>,document.body):null}
     {printError&&<p role="alert" className={styles.error}>{printError}</p>}
    </>:null}
  </section>;

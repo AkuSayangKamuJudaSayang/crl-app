@@ -2105,7 +2105,7 @@ export default function TeacherPage() {
     period: assessment.assessment_period, profile, learner,
   }))), [analyticsAssessedRows]);
 
-  const analyticsMetrics = useMemo(() => assessmentMetricPeriods(analyticsAssessedRows.map(row => row.assessment)), [analyticsAssessedRows]);
+  const analyticsMetrics = useMemo(() => assessmentMetricPeriods(analyticsAssessedRows.map(row => row.assessment), analyticsScope.learners), [analyticsAssessedRows, analyticsScope.learners]);
 
   const analyticsPeriodComparison = useMemo(() => PERIODS.map(period =>
     summarizeProfilePeriod(period,analyticsAssessedRows
@@ -13176,7 +13176,7 @@ export default function TeacherPage() {
                     if (analyticsChartFocus) setAnalyticsChartFocus(null);
                   }}
                 >
-                  <ReadingAnalyticsWorkspace metrics={analyticsMetrics} selection={analyticsComparisonSelection}
+                  <ReadingAnalyticsWorkspace metrics={analyticsMetrics} showSection={analyticsScope.allSections} selection={analyticsComparisonSelection}
                     onSelectionChange={setAnalyticsComparisonSelection} reports={
                     <AnalyticsReportActions report={{
                       title: `Reading Profile Analytics · ${analyticsScope.year?.label || "School Year"} · ${analyticsScope.section?.name || "All sections"}`,
@@ -13218,6 +13218,8 @@ export default function TeacherPage() {
                 )}
                 periods={analyticsPeriodComparison}
                 mode={analyticsChartMode}
+                learnerLists={analyticsProfileLearners}
+                showSection={analyticsScope.allSections}
                 onClose={() => setAnalyticsChartOverlayPeriod(null)}
               />,
               document.body
