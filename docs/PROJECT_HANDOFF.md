@@ -5,6 +5,31 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Teacher transferee submissions and learner lists — CRL-2026-11-30.3
+
+This supersedes the coordinator-entry and teacher-acceptance workflow
+from .1. In Conduct Assessment the teacher chooses their class, opens
+Add Learner → Add Transferees, then encodes the learner identities and
+prior scoresheets. Multiple submissions can be saved together. The
+coordinator reviews each submission and approves it from Transferees.
+An approved submission creates the tagged enrollment and imported
+assessments together. The teacher can refresh Pending Approvals to
+see the outcome and refresh their roster.
+
+The workflow requires an online connection. Approval verifies the
+submitting teacher's class assignment and roster version and checks
+enrollment duplicates before writing. Accepted receipts retain an
+enrollment link for status display and clear the pending copy of the
+scoresheet and learner identity. The migration's approval requirement
+guards teacher submissions during a rollback. Blank periods remain
+unassessed and the shared classifier determines profiles.
+
+In Analytics, timeline detail groups learners by profile while profile
+detail lists learners in each selected timeline. Both use the same
+completed in-scope observations as the line graph. The coordinator
+analytics route supplies the scoped learner names for display without
+adding LRNs to the graph. Printable exports remain aggregate.
+
 ## Incoming transferee assignments — CRL-2026-11-30.1
 
 The Reading Coordinator records incoming learners from another school in

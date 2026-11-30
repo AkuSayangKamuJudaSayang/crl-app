@@ -62,3 +62,6 @@
 .archiveLearnersForm label > :global([data-crl-select]) { width:100%; }
 
 .transferArchiveHint{margin:0;padding:10px 12px;border-radius:8px;background:var(--crl-surface-2,#edf1f7);color:var(--crl-text,#24364b);font-size:14px;line-height:1.5}
+
+.dialogTitleGroup { display:flex; flex:1; min-width:0; flex-wrap:wrap; align-items:center; gap:8px 14px; }
+.dialogTitleGroup h2 { flex:0 1 auto; }

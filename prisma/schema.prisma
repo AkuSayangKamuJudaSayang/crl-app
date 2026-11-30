@@ -240,11 +240,17 @@ model Transferee {
   lrn            String?      @db.VarChar(12)
   details        Json         @default("{}")
   revision       Int          @default(0)
+  submittedRosterVersion Int? @map("submitted_roster_version")
+  approvedById Int?         @map("approved_by_id")
+  enrolledLearnerId Int?    @map("enrolled_learner_id")
   acceptedAt     DateTime?    @map("accepted_at")
   createdAt      DateTime     @default(now()) @map("created_at")
   school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   classSection   ClassSection @relation(fields: [classSectionId, teacherId], references: [id, teacherId], onDelete: Cascade)
 
+  enrolledLearner Learner? @relation(fields: [enrolledLearnerId], references: [id], onDelete: SetNull)
+
+  @@index([enrolledLearnerId], map: "transferees_enrolled_learner_id_idx")
   @@unique([schoolId, startYear, lrn])
   @@index([classSectionId, teacherId, acceptedAt])
   @@map("transferees")
@@ -264,6 +270,8 @@ model Learner {
   teacherId   Int      @map("teacher_id")
   classSectionId String @map("class_section_id") @db.Uuid
   periodRecommendations Json @default("{}") @map("period_recommendations")
+  isTransferee Boolean @default(false) @map("is_transferee")
+  transferApprovals Transferee[]
 
   classSection ClassSection @relation(fields: [classSectionId, teacherId], references: [id, teacherId], onDelete: Cascade, map: "learners_class_owner_fkey")
   teacher            User                @relation(fields: [teacherId], references: [id], onDelete: Cascade)

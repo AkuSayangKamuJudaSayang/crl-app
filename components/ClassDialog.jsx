@@ -10,7 +10,9 @@ export default function ClassDialog({
   busy = false,
   children,
   wide = false,
-  showClose = false
+  showClose = false,
+  headerAction,
+  parked = false
 }) {
   const ref = useRef(null),
     id = useId(),
@@ -60,5 +62,19 @@ export default function ClassDialog({
     };
   }, []);
   if (typeof document === 'undefined') return null;
-  return createPortal(<div className={styles.shade}><div className={`${styles.dialog} ${wide ? styles.wideDialog : ""}`} tabIndex={-1} ref={ref} data-crl-class-dialog="" role="dialog" aria-modal="true" aria-labelledby={id}><div className={styles.dialogHeader}><h2 id={id}>{title}</h2>{showClose && <button type="button" className={styles.dialogClose} aria-label="Close" disabled={busy} onClick={onClose}>×</button>}</div><div className={styles.dialogBody} data-dialog-scroll>{children}</div></div></div>, document.body);
+  return createPortal(
+    <div className={styles.shade} inert={parked || undefined}>
+      <div className={`${styles.dialog} ${wide ? styles.wideDialog : ""}`} tabIndex={-1} ref={ref}
+        data-crl-class-dialog="" role="dialog" aria-modal={!parked} aria-labelledby={id}>
+        <div className={styles.dialogHeader}>
+          {headerAction
+            ? <div className={styles.dialogTitleGroup}><h2 id={id}>{title}</h2>{headerAction}</div>
+            : <h2 id={id}>{title}</h2>}
+          {showClose && <button type="button" className={styles.dialogClose} aria-label="Close" disabled={busy} onClick={onClose}>×</button>}
+        </div>
+        <div className={styles.dialogBody} data-dialog-scroll>{children}</div>
+      </div>
+    </div>,
+    document.body,
+  );
 }

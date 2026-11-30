@@ -684,6 +684,7 @@ function serializeLearner(learner) {
     suffix: learner.suffix || "",
     sex: learner.sex || "",
     grade_level: learner.gradeLevel,
+    is_transferee: learner.isTransferee === true,
     section: learner.classSection?.name || learner.section || "",
     class_section_id: learner.classSectionId,
     created_at: learner.createdAt,

@@ -4,7 +4,7 @@ import { getCoordinatorUser } from '../../../lib/portalAuth';
 import { withSchoolScope } from '../../../lib/prisma';
 import { logSecureError } from '../../../lib/security';
 import {
-  acceptTransferee, coordinatorTransferees, saveTransferee, teacherTransferees, withdrawTransferee,
+  approveTransferee, coordinatorTransferees, submitTransferees, teacherTransferees,
 } from '../../../lib/transferees';
 
 export const dynamic = 'force-dynamic';
@@ -25,10 +25,12 @@ async function handle(request, write) {
       body = await request.json().catch(() => null);
       if (!body || Array.isArray(body) || typeof body !== 'object') return response({ error: 'Invalid transferee request.' }, 400);
     }
+    if (write && body.action !== (coordinator ? 'approve' : 'submit')) {
+      return response({ error: 'This action is unavailable for your account.' }, 403);
+    }
     const result = await withSchoolScope(user.schoolId, db => {
-      if (!coordinator) return write ? acceptTransferee(db, user, body) : teacherTransferees(db, user, params.get('section'));
-      if (!write) return coordinatorTransferees(db, user.schoolId);
-      return body.action === 'withdraw' ? withdrawTransferee(db, user.schoolId, body) : saveTransferee(db, user.schoolId, body);
+      if (coordinator) return write ? approveTransferee(db, user, body) : coordinatorTransferees(db, user.schoolId);
+      return write ? submitTransferees(db, user, body) : teacherTransferees(db, user, params.get('section'));
     });
     return response(result);
   } catch (error) {

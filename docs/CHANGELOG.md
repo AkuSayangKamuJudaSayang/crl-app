@@ -1,5 +1,36 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-30.3 — Teacher transferee submissions and analytics learner lists
+
+Date: 30 November 2026, Asia/Manila.
+
+Teachers encode one or more transferees and their prior scoresheets in
+Add Transferees. The Pending Approvals overlay shows submission status
+for the selected class. The coordinator reviews read-only scoresheets
+and approves individually in Transferees. Approval enrolls the learner
+and imports completed periods in one transaction. The roster marks the
+approved enrollment Transferee. Existing pending assignments remain
+available for coordinator review.
+
+The line graph opens a learner list grouped by profile for a chosen
+timeline and a learner list by timeline for a chosen profile. Both use
+the same latest completed results and scope as the graph. Names stay
+in the authorized overlays. Bar charts and aggregate report exports
+preserve their existing views.
+
+Updated staff pages, the transferee API and enrollment services, archive
+copies, analytics, Prisma, and PWA cache v145. Apply the additive Supabase
+migration 20261130111448 before the app release. Existing imports with
+previous-school evidence gain the roster label. Retain the approval
+constraint during rollback so older builds cannot accept teacher
+submissions.
+
+Clean install, zero-finding dependency audit, assessment regressions and
+production build passed. Synthetic PostgreSQL and browser tests verified
+batch atomicity, school and role isolation, approval rollback, concurrent
+retries, status refresh, preserved drafts, roster labels and line-graph
+lists for all timeline comparisons at mobile and desktop sizes.
+
 ## CRL-2026-11-30.2 — Align the transferee migration version
 
 Date: 30 November 2026, Asia/Manila.

@@ -43,6 +43,7 @@ import ClassRecordImport from "./ClassRecordImport";
 import ClassWorkspace from "../../components/ClassWorkspace";
 import AnalyticsClassPicker from "../../components/AnalyticsClassPicker";
 import AnalyticsReportActions from "../../components/AnalyticsReportActions";
+import { profileLearnerLists } from '../../lib/analyticsLearnerLists.mjs';
 import { analyticsClassScope } from "../../lib/analyticsClassScope.mjs";
 import TeacherReadingRecommendations from "../../components/TeacherReadingRecommendations";
 import { applyLearnerRecommendationReceipt } from "../../lib/learnerRecommendations.mjs";
@@ -2094,9 +2095,13 @@ export default function TeacherPage() {
   );
 
   const analyticsAssessedRows = useMemo(
-    () => analyticsRows.filter((row) => row.isCompleted),
-    [analyticsRows]
+    () => analyticsRows.filter(({ assessment, isCompleted }) =>
+      isCompleted && learnerPeriodResults.get(String(assessment.learner_id))?.[assessment.assessment_period] === assessment),
+    [analyticsRows, learnerPeriodResults]
   );
+  const analyticsProfileLearners = useMemo(() => profileLearnerLists(analyticsAssessedRows.map(({ assessment, profile, learner }) => ({
+    period: assessment.assessment_period, profile, learner,
+  }))), [analyticsAssessedRows]);
 
   const analyticsPeriodComparison = useMemo(() => PERIODS.map(period =>
     summarizeProfilePeriod(period,analyticsAssessedRows
@@ -7399,11 +7404,11 @@ export default function TeacherPage() {
 
         .multiLearnerModal { width: min(1120px, 96vw); }
         .multiLearnerBody { padding-top: 14px; }
-        .addLearnerHeaderActions { display:flex; gap:8px; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+        .addLearnerHeaderActions { display:flex; flex:1; min-width:0; gap:8px 14px; align-items:center; flex-wrap:wrap; }
         .addLearnerHeaderActions .toolbarButton { min-height:44px; }
-        @media (max-width:460px) {
-          .multiLearnerModal .modalHeader { flex-wrap:wrap; }
-          .addLearnerHeaderActions { margin-left:auto; }
+        .learnerTransferBadge {
+          justify-self:start; width:fit-content; padding:3px 8px; border-radius:6px;
+          background:var(--crl-surface-2); color:var(--crl-text); font-size:12px; font-weight:700;
         }
         .modalHeaderHint { margin-top: 4px; color: #6b7789; font-size: 12px; }
         .bulkFormHeader { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: #46536b; font-size: 12px; }
@@ -12976,6 +12981,7 @@ export default function TeacherPage() {
                                         <input type="checkbox" aria-label={`Select ${name}`} checked={selected} onChange={() => toggleLearnerSelection(learner.id)} />
                                         <div className="rosterLearnerDetails">
                                           <strong>{name}</strong>
+                                          {learner.is_transferee && <span className="learnerTransferBadge">Transferee</span>}
                                           <small>LRN: {learner.lrn}</small>
                                           {learner.sex && <small>Sex: {learner.sex}</small>}
                                         </div>
@@ -13175,6 +13181,7 @@ export default function TeacherPage() {
                   </div>
                   <ReadingProfileProgressChart
                     periods={analyticsPeriodComparison}
+                    learnerLists={analyticsProfileLearners}
                     singleGraph={analyticsScope.allSections}
                     mode={analyticsChartMode}
                     onModeChange={setAnalyticsChartMode}
@@ -13412,12 +13419,11 @@ export default function TeacherPage() {
           >
             <div className="modal multiLearnerModal">
               <div className="modalHeader">
-                <div>
-                  <h2>Add New Learners</h2>
-                </div>
                 <div className="addLearnerHeaderActions">
+                  <h2>Add New Learners</h2>
                   <button type="button" className="toolbarButton" disabled={savingLearner || !selectedClass}
                     onClick={() => setTransfereesOpen(true)}>Add Transferees</button>
+                </div>
                   <button
                     type="button"
                     className="closeButton"
@@ -13427,7 +13433,6 @@ export default function TeacherPage() {
                   >
                     ×
                   </button>
-                </div>
               </div>
 
               <div className="modalBody multiLearnerBody">
@@ -13550,7 +13555,7 @@ export default function TeacherPage() {
             schoolYear={selectedYear?.label}
             rosterVersion={classCatalog.roster_version ?? 0}
             offline={isOffline}
-            onAdded={() => loadData(true)}
+            onApproved={() => loadData(true)}
             onClose={() => setTransfereesOpen(false)}
           />
         )}

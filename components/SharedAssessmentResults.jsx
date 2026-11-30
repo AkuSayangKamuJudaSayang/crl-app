@@ -140,17 +140,48 @@ function AnalyticsProfileLegend({onSelect}) {
   </div>;
 }
 
-function AnalyticsProfileLineDialog({profile,periods,mode,grouping,initialSelection,onClose}) {
-  const [selection,setSelection] = useState(initialSelection);
+function AnalyticsLearnerList({ rows, showSection }) {
+  return rows.length ? <ul className="analyticsLearnerList">
+    {rows.map(learner => <li key={learner.id}>
+      <span>{learner.name}</span>
+      {showSection && learner.section && <small>{learner.section}</small>}
+    </li>)}
+  </ul> : <p className="analyticsLearnerListEmpty">No learners in this profile.</p>;
+}
+
+function AnalyticsLineDetailDialog({ profile, timeline, periods, mode, grouping, initialSelection, learnerLists, showSection, onClose }) {
+  const [selection, setSelection] = useState(initialSelection);
   const details = useProfileChartDetails();
-  const comparison = profileComparisonData(periods,selection);
-  return <ClassDialog title={profile} onClose={onClose} wide showClose>
+  const comparison = profileComparisonData(periods, selection);
+  if (timeline) {
+    comparison.selected = comparison.selected.filter(item => item.period === timeline);
+    comparison.rows = comparison.rows.map(row => ({ ...row, values: row.values.filter(value => value.period === timeline) }));
+  }
+
+  return <ClassDialog title={profile || `${timeline} reading profiles`} onClose={onClose} wide showClose>
     <div className="analyticsLineDetail">
-      <div className="analyticsProgressTools">
+      {profile && <div className="analyticsProgressTools">
         <TimelineComparisonControls selection={selection} onChange={value => { details.close(); setSelection(value); }} />
-      </div>
+      </div>}
       <AnalyticsProfileLines comparison={comparison} mode={mode} grouping={grouping} details={details}
         color={readingProfileColor} profile={profile} />
+      <section className="analyticsLearnerGroups" aria-label={profile ? "Learners by timeline" : "Learners by reading profile"}>
+        {profile
+          ? comparison.selected.map(item => {
+              const rows = learnerLists[item.period]?.[profile] || [];
+              return <section className="analyticsLearnerGroup" key={item.period}>
+                <h3>{item.period} <span>{rows.length}</span></h3>
+                <AnalyticsLearnerList rows={rows} showSection={showSection} />
+              </section>;
+            })
+          : READING_PROFILE_LABELS.map(label => {
+              const rows = learnerLists[timeline]?.[label] || [];
+              return <section className="analyticsLearnerGroup" key={label}>
+                <h3><span className="analyticsLearnerSwatch" style={{ background: readingProfileColor(label) }} aria-hidden="true" />{label} <span>{rows.length}</span></h3>
+                <AnalyticsLearnerList rows={rows} showSection={showSection} />
+              </section>;
+            })}
+      </section>
       <ProfileChartDetails details={details} color={readingProfileColor} />
     </div>
   </ClassDialog>;
@@ -158,6 +189,7 @@ function AnalyticsProfileLineDialog({profile,periods,mode,grouping,initialSelect
 
 export function ReadingProfileProgressChart({
   periods,
+  learnerLists = {},
   mode,
   onModeChange,
   focus,
@@ -170,7 +202,7 @@ export function ReadingProfileProgressChart({
   onLineGroupingChange,
 }) {
   const [type,setType] = useState("bar");
-  const [isolatedProfile,setIsolatedProfile] = useState(null);
+  const [lineDetail, setLineDetail] = useState(null);
   const details = useProfileChartDetails();
   const comparison = profileComparisonData(periods,selection);
   const chartPeriods = comparison.selected;
@@ -229,8 +261,14 @@ export function ReadingProfileProgressChart({
       </div>
 
       {type === "line" ? <>
-        <p className="analyticsChartInstruction">Select a reading profile below the graph to view its line on its own.</p>
+        <p className="analyticsChartInstruction">Select a timeline or reading profile below to view its learners.</p>
         <AnalyticsProfileLines comparison={comparison} mode={mode} grouping={lineGrouping} details={details} color={readingProfileColor} />
+        <div className="analyticsTimelineLearners" role="group" aria-label="Learners by timeline">
+          {chartPeriods.map(({period}) => <button type="button" key={period} aria-haspopup="dialog"
+            onClick={() => { details.close(); setLineDetail({ timeline: period }); }}>
+            {period} learners
+          </button>)}
+        </div>
       </> :
         <>
           <div className="analyticsChartScroller analyticsDesktopChart" role="region" aria-label="Reading profile graph by assessment period">
@@ -274,10 +312,11 @@ export function ReadingProfileProgressChart({
 
       <AnalyticsProfileLegend onSelect={type === "line" ? profile => {
         details.close();
-        setIsolatedProfile(profile);
+        setLineDetail({ profile });
       } : undefined} />
-      {isolatedProfile && <AnalyticsProfileLineDialog profile={isolatedProfile} periods={periods} mode={mode}
-        grouping={lineGrouping} initialSelection={selected} onClose={() => setIsolatedProfile(null)} />}
+      {lineDetail && <AnalyticsLineDetailDialog {...lineDetail} periods={periods} mode={mode}
+        grouping={lineGrouping} initialSelection={selected} learnerLists={learnerLists}
+        showSection={singleGraph} onClose={() => setLineDetail(null)} />}
       <ProfileChartDetails details={details} color={readingProfileColor} />
     </section>
   );
@@ -400,7 +439,7 @@ function LearnerAssessmentEvidence({ detail }) {
     const value = (score, maximum) => score == null ? "Not administered" : `${score}/${maximum}`;
     return (
       <div className="analyticsEvidence">
-        <p className="analyticsEvidenceEmpty">Scoresheet from {detail.previous_school}. Item-level responses were unavailable.</p>
+        <p className="analyticsEvidenceEmpty">{detail.previous_school ? `Scoresheet from ${detail.previous_school}` : "Prior school scoresheet"}. Item-level responses were unavailable.</p>
         <div className="analyticsEvidenceSummary">
           <div><span>Profile</span><strong>{getRecordProfile(detail)}</strong></div>
           <div><span>Letters</span><strong>{value(detail.task1_score, 10)}</strong></div>

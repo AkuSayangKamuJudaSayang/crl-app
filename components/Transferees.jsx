@@ -6,21 +6,26 @@ import { manilaDate, readTransferScoresheet, TRANSFER_PERIODS } from '../lib/tra
 import styles from './Transferees.module.css';
 
 const coordinatorUrl = '/api/transferees?role=coordinator';
-const emptyDraft = { classSectionId: '', lrn: '', firstName: '', middleName: '', lastName: '', suffix: '', sex: '', previousSchool: '', results: {} };
-const inputFields = [
+const identityFields = [
   ['lrn', 'LRN', 12, true],
   ['lastName', 'Last name', 50, true],
   ['firstName', 'First name', 50, true],
   ['middleName', 'Middle name', 50],
   ['suffix', 'Suffix', 20],
-  ['previousSchool', 'Previous school', 150, true],
+  ['previousSchool', 'Previous school', 150],
 ];
 const scoreFields = [
-  ['wordsRead', 'Correct words read (out of 100)', 100, true],
-  ['comprehensionScore', 'Comprehension (out of 6)', 6, true],
-  ['totalMiscues', 'Total miscues', 100],
-  ['timerSeconds', 'Reading time (seconds)', 120, false, 1],
-  ['reportedWpm', 'Correct WPM from scoresheet', 6000, false, 0, '0.01'],
+  { key: 'date', label: 'Assessment date', type: 'date', required: true },
+  { key: 'task1Score', label: 'Letter sounds / 10', max: 10, required: true },
+  { key: 'task2Score', label: 'Word reading / 10', max: 10, required: true, stage: 'words' },
+  { key: 'wordsRead', label: 'Correct words read / 100', max: 100, required: true, stage: 'passage' },
+  { key: 'comprehensionScore', label: 'Comprehension / 6', max: 6, required: true, stage: 'passage' },
+  { key: 'totalMiscues', label: 'Total miscues', max: 100, stage: 'passage' },
+  { key: 'timerSeconds', label: 'Reading time (seconds)', max: 120, min: 1, stage: 'passage' },
+  { key: 'reportedWpm', label: 'Recorded WPM', max: 6000, step: '0.01', stage: 'passage' },
+  { key: 'accuracy', label: 'Reading accuracy', computed: true, stage: 'passage' },
+  { key: 'wpm', label: 'Correct words per minute', computed: true, stage: 'passage' },
+  { key: 'profile', label: 'Reading profile', computed: true },
 ];
 
 async function request(url, { signal, body } = {}) {
@@ -33,254 +38,248 @@ async function request(url, { signal, body } = {}) {
   return data;
 }
 
-const learnerName = row => `${row.details.lastName}, ${[row.details.firstName, row.details.middleName, row.details.suffix].filter(Boolean).join(' ')}`;
-const classLabel = row => `${row.schoolYear.label} · ${row.name} · ${row.teacher.fullName}`;
-
-function TransfereeInfo({ row }) {
-  return <div className={styles.learnerInfo}>
-    <h3>{learnerName(row)}</h3>
-    <p>LRN {row.lrn} · {row.details.sex}</p>
-    <p>{row.details.previousSchool}</p>
-    <div className={styles.periodTags}>
-      {Object.entries(row.details.results).map(([period, record]) => (
-        <span key={period}><strong>{period}</strong> {record.profile}</span>
-      ))}
-      {!Object.keys(row.details.results).length && <span>No prior results entered</span>}
-    </div>
-  </div>;
-}
-
-function NumericScore({ name, label, maximum, required, minimum = 0, step = 1, draft, update }) {
-  return <label>{label}{!required && <small>Optional</small>}
-    <input type="number" inputMode={step === 1 ? 'numeric' : 'decimal'} min={minimum} max={maximum} step={step}
-      value={draft[name] ?? ''} onChange={event => update(name, event.target.value)} required={required} />
-  </label>;
-}
-
-function PeriodScoresheet({ period, draft, setPeriod }) {
-  const update = (name, value) => setPeriod({ ...draft, [name]: value });
-  const wordReading = Boolean(draft) && Number(draft.task1Score) > 0;
-  const passage = wordReading && Number(draft.task1Score) + Number(draft.task2Score) > 10;
-  let profile;
-  if (draft) {
-    try { profile = readTransferScoresheet(draft).profile; } catch {}
-  }
-  return <fieldset className={styles.scoreCard}>
-    <legend>{period}</legend>
-    <label className={styles.check}><input type="checkbox" checked={Boolean(draft)}
-      onChange={event => setPeriod(event.target.checked ? {} : null)} /> Enter a completed scoresheet</label>
-    {draft && <>
-      <div className={styles.formGrid}>
-        <label>Assessment date
-          <input type="date" required max={manilaDate()} value={draft.date || ''} onChange={event => update('date', event.target.value)} />
-        </label>
-        <NumericScore name="task1Score" label="Letter sounds (out of 10)" maximum={10} required draft={draft} update={update} />
-        {wordReading && <NumericScore name="task2Score" label="Word reading (out of 10)" maximum={10} required draft={draft} update={update} />}
-        {passage && scoreFields.map(([name, label, maximum, required, minimum, step]) =>
-          <NumericScore key={name} {...{ name, label, maximum, required, minimum, step, draft, update }} />)}
-      </div>
-      {profile && <p className={styles.preview} aria-live="polite">Reading profile <strong>{profile}</strong></p>}
-    </>}
-  </fieldset>;
-}
-
-function TransferEditor({ draft, classes, onChange, onSubmit, onClose, error, busy }) {
-  const change = (field, value) => onChange({ ...draft, [field]: value });
-  const updatePeriod = (period, entry) => {
-    const results = { ...draft.results };
-    if (entry) results[period] = entry;
-    else delete results[period];
-    change('results', results);
-  };
-  return <ClassDialog title={draft.id ? 'Edit transferee assignment' : 'Assign a transferee'} onClose={onClose} busy={busy} wide showClose>
-    <form className={styles.form} onSubmit={event => { event.preventDefault(); void onSubmit(); }}>
-      <fieldset disabled={busy} className={styles.fields}>
-        <legend>Learner and class</legend>
-        <div className={styles.formGrid}>
-          <label className={styles.full}>School year, section and teacher
-            <select value={draft.classSectionId} onChange={event => change('classSectionId', event.target.value)} required>
-              <option value="" disabled>Choose an assigned section</option>
-              {classes.map(row => <option value={row.id} key={row.id}>{classLabel(row)}</option>)}
-            </select>
-          </label>
-          {inputFields.map(([name, label, length, required]) => <label key={name}>{label}
-            <input value={draft[name] ?? ''} onChange={event => change(name, name === 'lrn' ? event.target.value.replace(/\D/g, '') : event.target.value)}
-              inputMode={name === 'lrn' ? 'numeric' : undefined} pattern={name === 'lrn' ? '[0-9]{10,12}' : undefined}
-              maxLength={length} required={required} />
-          </label>)}
-          <label>Sex
-            <select aria-label="Sex" value={draft.sex} onChange={event => change('sex', event.target.value)} required>
-              <option value="" disabled>Choose sex</option>
-              <option>Female</option><option>Male</option>
-            </select>
-          </label>
-        </div>
-      </fieldset>
-      <fieldset disabled={busy} className={styles.fields}>
-        <legend>Previous school results</legend>
-        <p>Enter the scores from the Grade 3 English CRLA scoresheet for each completed period.</p>
-        <div className={styles.scoreCards}>
-          {TRANSFER_PERIODS.map(period => <PeriodScoresheet key={period} period={period} draft={draft.results[period]} setPeriod={entry => updatePeriod(period, entry)} />)}
-        </div>
-      </fieldset>
-      {error && <p role="alert" className={styles.error}>{error}</p>}
-      <div className={styles.actions}>
-        <button type="button" className={styles.button} onClick={onClose} disabled={busy}>Cancel</button>
-        <button type="submit" className={styles.primary} disabled={busy}>{busy ? 'Saving…' : draft.id ? 'Save assignment' : 'Assign to teacher'}</button>
-      </div>
-    </form>
-  </ClassDialog>;
-}
-
-export function CoordinatorTransferees() {
-  const [data, setData] = useState(null);
-  const [reading, setReading] = useState(true);
-  const [draft, setDraft] = useState(null);
-  const [withdraw, setWithdraw] = useState(null);
-  const [error, setError] = useState('');
-  const [dialogError, setDialogError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
+function useTransferList(url, enabled = true, onLoaded) {
+  const [state, setState] = useState({ rows: [], reading: enabled, error: '' });
   const controller = useRef(null);
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => { onLoadedRef.current = onLoaded; }, [onLoaded]);
+
   async function refresh() {
     controller.current?.abort();
-    const next = new AbortController();
-    controller.current = next;
-    setReading(true);
-    setError('');
+    const load = new AbortController();
+    controller.current = load;
+    setState(current => ({ ...current, reading: true, error: '' }));
     try {
-      const loaded = await request(coordinatorUrl, { signal: next.signal });
-      if (!next.signal.aborted) setData(loaded);
-    } catch {
-      if (!next.signal.aborted) setError('Unable to load transferees. Please try again.');
-    } finally {
-      if (!next.signal.aborted) setReading(false);
+      const { transferees } = await request(url, { signal: load.signal });
+      if (!load.signal.aborted) {
+        setState({ rows: transferees, reading: false, error: '' });
+        onLoadedRef.current?.(transferees);
+      }
+    } catch (error) {
+      if (!load.signal.aborted) setState(current => ({ ...current, reading: false, error: error.message }));
     }
   }
   useEffect(() => {
-    void refresh();
+    if (enabled) void refresh();
+    else setState({ rows: [], reading: false, error: '' });
     return () => controller.current?.abort();
-  }, []);
+  }, [url, enabled]);
+  return { ...state, refresh, remove: id => setState(current => ({ ...current, rows: current.rows.filter(row => row.id !== id) })) };
+}
 
-  async function save(body) {
-    if (busy) return;
+const learnerName = learner => `${learner.lastName}, ${[learner.firstName, learner.middleName, learner.suffix].filter(Boolean).join(' ')}`;
+const classLabel = row => `${row.teacher.fullName} · ${row.name} · ${row.schoolYear.label}`;
+const newLearner = () => ({ key: crypto.randomUUID(), results: {} });
+
+function TransfereeInfo({ row }) {
+  const learner = row.enrolledLearner || row.details;
+  return <div className={styles.learnerInfo}>
+    <h3>{learnerName(learner)}</h3>
+    <p>LRN: {row.lrn ?? learner.lrn} · Sex: {learner.sex}</p>
+    {row.classSection && <p className={styles.destination}>{classLabel(row.classSection)}</p>}
+  </div>;
+}
+
+function Scoresheet({ results, onChange }) {
+  const editing = Boolean(onChange);
+  const periods = TRANSFER_PERIODS.map(period => {
+    const draft = results[period];
+    let preview = draft;
+    if (editing && draft) {
+      try { preview = readTransferScoresheet(draft); } catch { preview = null; }
+    }
+    return { period, draft, preview };
+  });
+
+  return <div className={styles.sheetScroll} role="region" aria-label="Previous assessment scoresheet" tabIndex={0}>
+    <table className={styles.sheet}>
+      <caption>Previous assessment scoresheet</caption>
+      <thead><tr>
+        <th scope="col">Assessment measure</th>
+        {periods.map(({ period, draft }) => <th scope="col" key={period}>
+          {period}
+          {editing
+            ? <label className={styles.check}><input type="checkbox" checked={Boolean(draft)}
+                aria-label={`Enter ${period} scoresheet`}
+                onChange={event => onChange(period, event.target.checked ? {} : null)} /> Enter scores</label>
+            : <small>{draft ? 'Completed' : 'No scoresheet'}</small>}
+        </th>)}
+      </tr></thead>
+      <tbody>{scoreFields.map(field => <tr key={field.key}>
+        <th scope="row">{field.label}{!field.required && !field.computed && editing && <small>Optional</small>}</th>
+        {periods.map(({ period, draft, preview }) => {
+          const available = draft && (
+            (!field.stage) ||
+            (Number(draft.task1Score) > 0 && (field.stage === 'words' || Number(draft.task1Score) + Number(draft.task2Score) > 10))
+          );
+          const value = preview?.[field.key];
+          return <td key={period}>{!available ? '—' : editing && !field.computed
+            ? <input aria-label={`${period} ${field.label}`} type={field.type || 'number'}
+                min={field.type === 'date' ? undefined : field.min ?? 0}
+                max={field.type === 'date' ? manilaDate() : field.max}
+                step={field.step} required={field.required}
+                inputMode={field.type === 'date' ? undefined : field.step ? 'decimal' : 'numeric'}
+                value={draft[field.key] ?? ''}
+                onChange={event => onChange(period, { ...draft, [field.key]: event.target.value })} />
+            : value == null ? '—' : field.key === 'accuracy' ? `${value}%` : value}</td>;
+        })}
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+function ApprovalStatus({ url, offline, onApproved, onClose }) {
+  const { rows, reading, error, refresh } = useTransferList(url, !offline, items => {
+    if (items.some(item => item.acceptedAt)) void onApproved();
+  });
+  return <ClassDialog title="Pending Approvals" onClose={onClose} showClose wide>
+    <section className={styles.inbox}>
+      <div className={styles.listHeading}>
+        <h3>Submission status</h3>
+        <button type="button" className={styles.button} disabled={offline || reading} onClick={refresh}>Refresh</button>
+      </div>
+      {offline && <p className={styles.empty}>Connect to the internet to check approvals.</p>}
+      {reading && <p role="status" className={styles.empty}>Checking approvals…</p>}
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {!offline && !reading && !error && !rows.length && <p className={styles.empty}>No submissions for this class.</p>}
+      {rows.map(row => <article className={styles.card} key={row.id}>
+        <TransfereeInfo row={row} />
+        <span className={row.acceptedAt ? styles.approved : styles.pending}>{row.acceptedAt ? 'Approved' : 'Pending approval'}</span>
+      </article>)}
+    </section>
+  </ClassDialog>;
+}
+
+export function TeacherTransferees({ section, schoolYear, rosterVersion, offline, onApproved, onClose }) {
+  const [rows, setRows] = useState(() => [newLearner()]);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const batchRef = useRef(null);
+  const url = `/api/transferees?section=${encodeURIComponent(section.id)}`;
+
+  function changeRows(change) {
+    batchRef.current = null;
+    setRows(change);
+  }
+  function update(key, fields) {
+    changeRows(items => items.map(row => row.key === key ? { ...row, ...fields } : row));
+  }
+  async function submit(event) {
+    event.preventDefault();
+    if (busy || offline) return;
     setBusy(true);
-    setDialogError('');
+    setError('');
+    setNotice('');
+    batchRef.current ||= crypto.randomUUID();
     try {
-      await request(coordinatorUrl, { body });
-      setDraft(null);
-      setWithdraw(null);
-      setNotice(body.action === 'withdraw' ? 'Assignment withdrawn.' : 'Assignment saved.');
-      await refresh();
+      const { submitted } = await request(url, {
+        body: { action: 'submit', classSectionId: section.id, rosterVersion, batchId: batchRef.current, learners: rows },
+      });
+      changeRows([newLearner()]);
+      setNotice(`${submitted} ${submitted === 1 ? 'transferee' : 'transferees'} submitted for approval.`);
+      setStatusOpen(true);
     } catch (failure) {
-      setDialogError(failure.message);
+      setError(failure.message);
     } finally {
       setBusy(false);
     }
   }
 
-  return <section className={styles.workspace} aria-label="Transferee assignments">
+  return <>
+    <ClassDialog title="Add Transferees" headerAction={<button type="button" className={styles.button}
+      disabled={busy} onClick={() => setStatusOpen(true)}>Pending Approvals</button>}
+      onClose={onClose} busy={busy} parked={statusOpen} showClose wide>
+      <form className={styles.form} onSubmit={submit}>
+        <div><strong>{section.name} · {schoolYear}</strong><p className={styles.hint}>Submit learners for coordinator approval. Enter scores only for completed periods.</p></div>
+        {offline && <p className={styles.empty}>Connect to the internet to submit transferees.</p>}
+        {notice && <p className={styles.notice} role="status">{notice}</p>}
+        {rows.map((row, index) => <fieldset key={row.key} className={styles.fields} disabled={busy}>
+          <legend>Transferee {index + 1}</legend>
+          <div className={styles.formGrid}>
+            {identityFields.map(([name, label, length, required]) => <label key={name}>
+              {label}{!required && <small>Optional</small>}
+              <input aria-label={label} required={required} maxLength={length}
+                inputMode={name === 'lrn' ? 'numeric' : undefined} pattern={name === 'lrn' ? '[0-9]{10,12}' : undefined}
+                value={row[name] ?? ''} onChange={event => update(row.key, { [name]: name === 'lrn' ? event.target.value.replace(/\D/g, '') : event.target.value })} />
+            </label>)}
+            <label>Sex<select aria-label="Sex" required value={row.sex ?? ''} onChange={event => update(row.key, { sex: event.target.value })}>
+              <option value="" disabled>Choose sex</option><option>Female</option><option>Male</option>
+            </select></label>
+          </div>
+          <Scoresheet results={row.results} onChange={(period, draft) => {
+            const results = { ...row.results };
+            if (draft) results[period] = draft;
+            else delete results[period];
+            update(row.key, { results });
+          }} />
+          {rows.length > 1 && <button type="button" className={styles.button} onClick={() => changeRows(items => items.filter(item => item.key !== row.key))}>Remove transferee {index + 1}</button>}
+        </fieldset>)}
+        <div>
+          <button type="button" className={styles.button} disabled={busy || rows.length >= 25}
+            onClick={() => changeRows(items => [...items, newLearner()])}>+ Add another transferee</button>
+        </div>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        <div className={styles.actions}>
+          <button type="button" className={styles.button} disabled={busy} onClick={onClose}>Back</button>
+          <button type="submit" className={styles.primary} disabled={busy || offline}>
+            {busy ? 'Submitting…' : `Submit ${rows.length} for approval`}
+          </button>
+        </div>
+      </form>
+    </ClassDialog>
+    {statusOpen && <ApprovalStatus url={url} offline={offline} onApproved={onApproved} onClose={() => setStatusOpen(false)} />}
+  </>;
+}
+
+export function CoordinatorTransferees() {
+  const { rows, reading, error, refresh, remove } = useTransferList(coordinatorUrl);
+  const [preview, setPreview] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [approvalError, setApprovalError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function approve() {
+    if (busy) return;
+    setBusy(true);
+    setApprovalError('');
+    try {
+      await request(coordinatorUrl, { body: { action: 'approve', id: preview.id, revision: preview.revision } });
+      remove(preview.id);
+      setNotice(`${learnerName(preview.details)} was approved and added to the teacher’s class.`);
+      setPreview(null);
+    } catch (failure) {
+      setApprovalError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <section className={styles.workspace} aria-label="Transferee approvals">
     <header className={styles.header}>
-      <div><h2>Transferees</h2><p>Assign incoming learners and their previous school results to a teacher.</p></div>
-      <button type="button" className={styles.primary} disabled={!data?.classes.length || reading}
-        onClick={() => { setDialogError(''); setNotice(''); setDraft(emptyDraft); }}>Assign transferee</button>
+      <div><h2>Transferees</h2><p>Review scoresheets submitted for enrollment.</p></div>
+      <button type="button" className={styles.button} disabled={reading || busy} onClick={refresh}>Refresh</button>
     </header>
+    {reading && <p role="status" className={styles.empty}>Loading submissions…</p>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
     {error && <p role="alert" className={styles.error}>{error}</p>}
-    <div className={styles.listHeading}>
-      <h3>Pending assignments</h3>
-      <button type="button" className={styles.button} onClick={refresh} disabled={reading || busy}>Refresh list</button>
-    </div>
-    {reading && <p role="status" className={styles.empty}>Loading transferees…</p>}
-    {data && !reading && !data.transferees.length && <p className={styles.empty}>{data.classes.length ? 'No pending transferees.' : 'Assign a teacher to a section before adding transferees.'}</p>}
-    {data?.transferees.map(row => <article className={styles.card} key={row.id}>
-      <div><TransfereeInfo row={row} /><p className={styles.destination}>{classLabel(row.classSection)}</p></div>
-      <div className={styles.actions}>
-        <button type="button" className={styles.button} disabled={!data.classes.length || busy || reading}
-          onClick={() => { setDialogError(''); setDraft({ ...row.details, id: row.id, revision: row.revision, lrn: row.lrn, classSectionId: data.classes.some(item => item.id === row.classSectionId) ? row.classSectionId : '' }); }}>Edit</button>
-        <button type="button" className={styles.withdraw} disabled={busy || reading}
-          onClick={() => { setDialogError(''); setWithdraw(row); }}>Withdraw</button>
-      </div>
+    {!reading && !error && !rows.length && <p className={styles.empty}>No transferees awaiting approval.</p>}
+    {rows.map(row => <article className={styles.card} key={row.id}>
+      <TransfereeInfo row={row} />
+      <button type="button" className={styles.button} disabled={reading}
+        onClick={() => { setPreview(row); setApprovalError(''); }}>Details</button>
     </article>)}
-    {draft && <TransferEditor draft={draft} classes={data.classes} onChange={setDraft} onSubmit={() => save(draft)}
-      onClose={() => setDraft(null)} busy={busy} error={dialogError} />}
-    {withdraw && <ClassDialog title="Withdraw transferee assignment?" onClose={() => setWithdraw(null)} busy={busy} showClose>
-      <div className={styles.confirm}>
-        <p>{learnerName(withdraw)} will be removed from the teacher’s pending list.</p>
-        {dialogError && <p role="alert" className={styles.error}>{dialogError}</p>}
+    {preview && <ClassDialog title="Review transferee" wide showClose busy={busy} onClose={() => setPreview(null)}>
+      <div className={styles.inbox}>
+        <TransfereeInfo row={preview} />
+        {preview.details.previousSchool && <p className={styles.hint}>Previous school: {preview.details.previousSchool}</p>}
+        <Scoresheet results={preview.details.results} />
+        {approvalError && <p role="alert" className={styles.error}>{approvalError}</p>}
         <div className={styles.actions}>
-          <button type="button" className={styles.button} onClick={() => setWithdraw(null)} disabled={busy}>Cancel</button>
-          <button type="button" className={styles.withdraw} disabled={busy}
-            onClick={() => save({ action: 'withdraw', id: withdraw.id, revision: withdraw.revision })}>{busy ? 'Withdrawing…' : 'Withdraw assignment'}</button>
+          <button type="button" className={styles.button} disabled={busy} onClick={() => setPreview(null)}>Close details</button>
+          <button type="button" className={styles.primary} disabled={busy} onClick={approve}>{busy ? 'Approving…' : 'Approve transferee'}</button>
         </div>
       </div>
     </ClassDialog>}
   </section>;
-}
-
-export function TeacherTransferees({ section, schoolYear, rosterVersion, offline, onAdded, onClose }) {
-  const [list, setList] = useState(null);
-  const [reading, setReading] = useState(!offline);
-  const [adding, setAdding] = useState(null);
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
-  const controller = useRef(null);
-  const url = `/api/transferees?section=${encodeURIComponent(section.id)}`;
-
-  async function refresh() {
-    controller.current?.abort();
-    const next = new AbortController();
-    controller.current = next;
-    setReading(true);
-    setError('');
-    try {
-      const data = await request(url, { signal: next.signal });
-      if (!next.signal.aborted) setList(data.transferees);
-    } catch (failure) {
-      if (!next.signal.aborted) setError(failure.message);
-    } finally {
-      if (!next.signal.aborted) setReading(false);
-    }
-  }
-  useEffect(() => {
-    if (!offline) void refresh();
-    else setReading(false);
-    return () => controller.current?.abort();
-  }, [offline, url]);
-
-  async function add(row) {
-    if (adding || offline) return;
-    setAdding(row.id);
-    setError('');
-    setNotice('');
-    try {
-      await request(url, { body: { id: row.id, revision: row.revision, classSectionId: section.id, rosterVersion } });
-      setList(current => current.filter(item => item.id !== row.id));
-      setNotice(`${learnerName(row)} was added to the class.`);
-      void onAdded();
-    } catch (failure) {
-      setError(failure.message);
-    } finally {
-      setAdding(null);
-    }
-  }
-
-  return <ClassDialog title="Add Transferees" onClose={onClose} busy={Boolean(adding)} showClose wide>
-    <div className={styles.inbox}>
-      <div className={styles.listHeading}><h3>{section.name} · {schoolYear}</h3>
-        <button type="button" className={styles.button} onClick={refresh} disabled={offline || reading || Boolean(adding)}>Refresh list</button>
-      </div>
-      {offline && <p className={styles.empty}>Connect to the internet to add assigned transferees.</p>}
-      {notice && <p className={styles.notice} role="status">{notice}</p>}
-      {error && <p className={styles.error} role="alert">{error}</p>}
-      {reading && <p role="status" className={styles.empty}>Loading assigned transferees…</p>}
-      {!offline && !reading && list?.length === 0 && <p className={styles.empty}>No transferees assigned to this class.</p>}
-      {!offline && list?.map(row => <article className={styles.card} key={row.id}>
-        <TransfereeInfo row={row} />
-        <button type="button" className={styles.primary} disabled={reading || Boolean(adding)}
-          onClick={() => add(row)}>{adding === row.id ? 'Adding…' : 'Add to class'}</button>
-      </article>)}
-      <div className={styles.actions}><button type="button" className={styles.button} onClick={onClose} disabled={Boolean(adding)}>Back</button></div>
-    </div>
-  </ClassDialog>;
 }

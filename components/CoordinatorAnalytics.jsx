@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import Select from "./Select";
 import WorkspaceLoading from "./WorkspaceLoading";
 import {ReadingProfileProgressChart,AnalyticsPeriodChartDialog} from "./SharedAssessmentResults";
-import {coordinatorAnalyticsPeriods} from "../lib/coordinatorResultView.mjs";
+import {coordinatorAnalyticsData} from "../lib/coordinatorResultView.mjs";
 import {createPortal} from "react-dom";
 import {acquirePageScrollLock} from "../lib/pageScrollLock.mjs";
 import AnalyticsReportActions from "./AnalyticsReportActions";
@@ -35,7 +35,7 @@ export default function CoordinatorAnalytics({api,refreshKey=0}){
  },[api,year,section,refreshKey]);
  const [mode,setMode]=useState('percent'),[selection,setSelection]=useState('all'),[focus,setFocus]=useState(null),[expanded,setExpanded]=useState(null),[printError,setPrintError]=useState(''),[lineGrouping,setLineGrouping]=useState('dates');
  useEffect(()=>{if(!expanded)return;const release=acquirePageScrollLock(),escape=event=>{if(event.key==='Escape')setExpanded(null);};window.addEventListener('keydown',escape);return()=>{release();window.removeEventListener('keydown',escape);};},[expanded]);
- const periods=useMemo(()=>coordinatorAnalyticsPeriods(records?.learners||[]),[records]);
+ const {periods,learnerLists}=useMemo(()=>coordinatorAnalyticsData(records?.learners||[]),[records]);
  useEffect(()=>{setFocus(null);setExpanded(null);setPrintError('');},[year,section,refreshKey]);
  const selectedYear=years.find(y=>String(y.startYear)===year);
  return <section className={styles.panel} aria-label="Reading Coordinator Analytics">
@@ -58,7 +58,7 @@ export default function CoordinatorAnalytics({api,refreshKey=0}){
    !year||!section?<div className={styles.learnerRecordsPrompt}><strong>Select a school year and section</strong><p>Choose both options to compare BoSY, MoSY, and EoSY reading profiles.</p></div>:
    loadingRecords?<WorkspaceLoading label="Loading reading analytics…" variant="records"/>:
    records?<><div className={styles.learnerRecordHeading}><div><strong>{records.section}</strong><span>School Year {year}–{Number(year)+1}</span></div><div className={styles.assignedTeacherSummary}><strong>Assigned teacher: {records.assignedTeacherName||'No assigned teacher'}</strong><span>{records.learners?.length||0} enrolled learners</span></div></div>
-    <div className="sharedAssessmentResults analyticsRedesign"><ReadingProfileProgressChart periods={periods} singleGraph={section==='all'} mode={mode} onModeChange={setMode} focus={focus} onFocus={setFocus} selection={selection} onSelectionChange={setSelection} onExpand={setExpanded} lineGrouping={lineGrouping} onLineGroupingChange={setLineGrouping}/></div>
+    <div className="sharedAssessmentResults analyticsRedesign"><ReadingProfileProgressChart periods={periods} learnerLists={learnerLists} singleGraph={section==='all'} mode={mode} onModeChange={setMode} focus={focus} onFocus={setFocus} selection={selection} onSelectionChange={setSelection} onExpand={setExpanded} lineGrouping={lineGrouping} onLineGroupingChange={setLineGrouping}/></div>
     {expanded&&typeof document!=="undefined"?createPortal(<div className="sharedAssessmentResults"><AnalyticsPeriodChartDialog period={periods.find(row=>row.period===expanded)} periods={periods} mode={mode} onClose={()=>setExpanded(null)}/></div>,document.body):null}
     {printError&&<p role="alert" className={styles.error}>{printError}</p>}
    </>:null}
