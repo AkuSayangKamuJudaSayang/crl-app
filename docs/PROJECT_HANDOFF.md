@@ -15,6 +15,11 @@ latest completed class-scoped records. Names stay in the detail
 dialogs. The previously requested timeline learner buttons remain
 removed.
 
+Release CRL-2026-11-30.6 gives each learner drill-down a single scroll
+area and pairs the selected metric bar with its learner groups. A
+reading-profile line drill-down can switch values and date grouping
+without changing how the dashboard chart is displayed.
+
 Part 1 bars stack the four refresher levels and show each count in the
 tooltip. Part 1 lines track each level separately. Other lines compare
 one average across periods. Miscues use the mean number of recorded

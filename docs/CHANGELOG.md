@@ -1,5 +1,33 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-30.6 — Analytics dialog scrolling and controls
+
+Dated 30 November 2026 in Asia/Manila.
+
+Mouse-wheel and touch scrolling now move the whole chart dialog when
+the pointer or gesture is over a learner list. The shared learner
+groups use the dialog's scroll area in place of individual scroll areas.
+Assessment metric bar dialogs show the selected period's bar above the
+learner groups. The group headings identify the measurement and the
+learner count. Single-series metric charts use a blue See All Learners
+action. Part 1 keeps its separate reading-level legends.
+
+Metric tooltips follow the pointer and close when a drill-down opens.
+Returning focus to the chart leaves the previous tooltip closed. Reading
+profile line dialogs have their own percentage, count, assessment-date
+and period-total controls, initialized from the dashboard chart.
+
+Updated `AssessmentMetricCharts.jsx`, `ReadingAnalyticsWorkspace.module.css`,
+`SharedAssessmentResults.jsx`, `AssessmentResults.css`, metric display labels,
+and the service worker cache to v148. Rollback can use the prior application
+release without a database migration.
+
+The clean install, dependency audit with zero findings, assessment
+regression suite and production build passed. Synthetic Chromium checks
+covered wheel scrolling over names in four chart dialogs, teacher and
+coordinator access, touch scrolling at 320 px, keyboard focus restoration,
+cursor-driven tooltips, visible detail bars and the new chart controls.
+
 ## CRL-2026-11-30.5 — Chart tooltips and learner drill-downs
 
 Date: 30 November 2026, Asia/Manila.

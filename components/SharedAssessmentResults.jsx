@@ -126,6 +126,22 @@ export function TimelineComparisonControls({selection,onChange}) {
   </div>;
 }
 
+function ChartValueControls({ mode, onChange }) {
+  return <div className="analyticsModeSwitch" role="group" aria-label="Chart values">
+    {[['percent', 'Percentage', '%'], ['count', 'Number of learners', 'No.']].map(([value, label, text]) =>
+      <button type="button" key={value} className={mode === value ? 'active' : ''}
+        aria-label={label} aria-pressed={mode === value} onClick={() => onChange(value)}>{text}</button>)}
+  </div>;
+}
+
+function LineGroupingControls({ grouping, onChange }) {
+  return <div className="analyticsComparisonSwitch analyticsLineGrouping" role="group" aria-label="Line graph points">
+    {[['dates', 'Assessment dates'], ['periods', 'Period totals']].map(([value, label]) =>
+      <button type="button" key={value} className={grouping === value ? 'active' : ''}
+        aria-pressed={grouping === value} onClick={() => onChange(value)}>{label}</button>)}
+  </div>;
+}
+
 function AnalyticsProfileLegend({onSelect}) {
   return <div className="analyticsLegend" role="group" aria-label="Reading profile legend">
     {READING_PROFILE_LABELS.map(label => onSelect
@@ -141,7 +157,7 @@ function AnalyticsProfileLegend({onSelect}) {
 }
 
 export function AnalyticsLearnerList({ rows, showSection, emptyText = "No learners in this profile." }) {
-  return rows.length ? <ul className="analyticsLearnerList">
+  return rows.length ? <ul className="analyticsDetailLearnerList">
     {rows.map(learner => <li key={learner.id}>
       <span>{learner.name}</span>
       {showSection && learner.section && <small>{learner.section}</small>}
@@ -149,15 +165,23 @@ export function AnalyticsLearnerList({ rows, showSection, emptyText = "No learne
   </ul> : <p className="analyticsLearnerListEmpty">{emptyText}</p>;
 }
 
-function AnalyticsLineDetailDialog({ profile, periods, mode, grouping, initialSelection, learnerLists, showSection, onClose }) {
+function AnalyticsLineDetailDialog({ profile, periods, initialMode, initialGrouping, initialSelection, learnerLists, showSection, onClose }) {
   const [selection, setSelection] = useState(initialSelection);
+  const [mode, setMode] = useState(initialMode);
+  const [grouping, setGrouping] = useState(initialGrouping);
   const details = useProfileChartDetails();
   const comparison = profileComparisonData(periods, selection);
 
   return <ClassDialog title={profile} onClose={onClose} wide showClose>
     <div className="analyticsLineDetail">
-      <div className="analyticsProgressTools">
-        <TimelineComparisonControls selection={selection} onChange={value => { details.close(); setSelection(value); }} />
+      <div className="analyticsProgressTools analyticsLineDetailTools">
+        <div className="analyticsLineDetailComparisons">
+          <TimelineComparisonControls selection={selection} onChange={value => { details.close(); setSelection(value); }} />
+          <LineGroupingControls grouping={grouping} onChange={value => { details.close(); setGrouping(value); }} />
+        </div>
+        <div className="analyticsChartControls">
+          <ChartValueControls mode={mode} onChange={value => { details.close(); setMode(value); }} />
+        </div>
       </div>
       <AnalyticsProfileLines comparison={comparison} mode={mode} grouping={grouping} details={details}
         color={readingProfileColor} profile={profile} />
@@ -165,7 +189,7 @@ function AnalyticsLineDetailDialog({ profile, periods, mode, grouping, initialSe
         {comparison.selected.map(item => {
           const rows = learnerLists[item.period]?.[profile] || [];
           return <section className="analyticsLearnerGroup" key={item.period}>
-            <h3>{item.period} <span>{rows.length}</span></h3>
+            <h3>{item.period} <span>Learners: {rows.length}</span></h3>
             <AnalyticsLearnerList rows={rows} showSection={showSection} />
           </section>;
         })}
@@ -214,14 +238,7 @@ export function ReadingProfileProgressChart({
           {type === "bar" && <p>Press a period chart to enlarge.</p>}
         </div>
         <div className="analyticsChartControls">
-          <div className="analyticsModeSwitch" role="group" aria-label="Chart values">
-            {["percent","count"].map(option => <button type="button" key={option}
-              className={mode === option ? "active" : ""} aria-pressed={mode === option}
-              aria-label={option === "percent" ? "Percentage" : "Number of learners"}
-              onClick={() => { details.close(); onModeChange(option); }}>
-              {option === "percent" ? "%" : "No."}
-            </button>)}
-          </div>
+          <ChartValueControls mode={mode} onChange={value => { details.close(); onModeChange(value); }} />
           <div className="analyticsModeSwitch analyticsChartType" role="group" aria-label="Chart type">
             {["bar","line"].map(option => {
               const label = option === "bar" ? "Bar graph" : "Line graph";
@@ -241,11 +258,8 @@ export function ReadingProfileProgressChart({
           onFocus?.(null);
           onSelectionChange?.(value);
         }} />
-        {type === "line" && <div className="analyticsComparisonSwitch analyticsLineGrouping" role="group" aria-label="Line graph points">
-          {[["dates","Assessment dates"],["periods","Period totals"]].map(([value,label]) =>
-            <button key={value} type="button" className={lineGrouping === value ? "active" : ""}
-              aria-pressed={lineGrouping === value} onClick={() => { details.close(); onLineGroupingChange?.(value); }}>{label}</button>)}
-        </div>}
+        {type === "line" && <LineGroupingControls grouping={lineGrouping}
+          onChange={value => { details.close(); onLineGroupingChange?.(value); }} />}
       </div>
 
       {type === "line" ? <>
@@ -296,8 +310,8 @@ export function ReadingProfileProgressChart({
         details.close();
         setLineProfile(profile);
       } : undefined} />
-      {lineProfile && <AnalyticsLineDetailDialog profile={lineProfile} periods={periods} mode={mode}
-        grouping={lineGrouping} initialSelection={selected} learnerLists={learnerLists}
+      {lineProfile && <AnalyticsLineDetailDialog profile={lineProfile} periods={periods} initialMode={mode}
+        initialGrouping={lineGrouping} initialSelection={selected} learnerLists={learnerLists}
         showSection={singleGraph} onClose={() => setLineProfile(null)} />}
       <ProfileChartDetails details={details} color={readingProfileColor} />
     </section>
@@ -374,7 +388,7 @@ export function AnalyticsPeriodChartDialog({ period, periods, mode, learnerLists
                 <section className="analyticsLearnerGroup" key={profile.label}>
                   <h3>
                     <i className="analyticsLearnerSwatch" style={{ background: readingProfileColor(profile.label) }} aria-hidden="true" />
-                    {profile.label} <span>{profile.count}</span>
+                    {profile.label} <span>Learners: {profile.count}</span>
                   </h3>
                   <AnalyticsLearnerList rows={learnerLists[period.period]?.[profile.label] || []} showSection={showSection} />
                 </section>

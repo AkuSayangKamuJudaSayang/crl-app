@@ -77,12 +77,12 @@
   position: relative; min-width: 0; display: flex; align-items: flex-end; justify-content: center;
 }
 .bar {
-  width: min(58%, 83px); display: flex; flex-direction: column-reverse;
+  width: min(58%, 83px); min-height: 2px; display: flex; flex-direction: column-reverse;
   border-radius: 5px 5px 0 0; overflow: hidden;
   background: var(--metric-bar-color, #4373a1);
 }
 .bar > span { min-height: 0; }
-.distribution .bar { width: min(65%, 125px); }
+.chart[data-stacked] .bar { width: min(65%, 125px); }
 .value {
   position: absolute; left: 50%; max-width: 99%; transform: translate(-50%, -3px);
   text-align: center; white-space: nowrap; padding: 1px 3px; border-radius: 4px;
@@ -115,8 +115,9 @@
   block-size:max(44px, var(--bar-height)); border:0; padding:0;
   border-radius:5px 5px 0 0; background:transparent; cursor:pointer;
 }
-.distribution .barTarget { inline-size:min(65%, 125px); }
+.chart[data-stacked] .barTarget { inline-size:min(65%, 125px); }
 .barTarget:hover { box-shadow:inset 0 0 0 1px #38506b; }
+.barTarget:not([aria-haspopup]) { cursor:default; }
 .barTarget:focus-visible, .dot:focus-visible, .legend button:focus-visible {
   outline:2px solid #4d85bc; outline-offset:2px;
 }
@@ -141,13 +142,12 @@
   background:var(--crl-surface,#fff); font:700 14px/1.15 Arial,sans-serif; white-space:nowrap;
 }
 .tooltip {
-  position:absolute; z-index:4; left:50%; top:8px; transform:translateX(-50%); pointer-events:none;
-  width:min(300px, 100%); box-sizing:border-box; padding:10px 12px; border-radius:10px;
+  position:fixed; z-index:16600; visibility:hidden; pointer-events:none;
+  width:min(300px, calc(100vw - 16px)); box-sizing:border-box; padding:10px 12px; border-radius:10px;
   background:var(--crl-surface,#fff); color:var(--crl-text,#21354e);
   border:1px solid var(--crl-line-strong,#bdcce0); box-shadow:0 7px 22px #14243d38;
   font:14px/1.45 Arial,sans-serif;
 }
-.tooltip[data-lower=true] { top:auto; bottom:8px; }
 .tooltip > strong { display:block; margin-bottom:5px; font-size:15px; }
 .tooltip > div { display:flex; justify-content:space-between; gap:7px; }
 .tooltip i { display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:2px; }
@@ -158,6 +158,8 @@
   background:var(--crl-soft,#f3f6fa); color:inherit; font:700 14px/1.25 Arial,sans-serif; cursor:pointer;
 }
 .legend button:hover { border-color:var(--crl-line-strong,#8fa9c7); }
+.legend button[data-all-learners] { background:#245783; border-color:#245783; color:#fff; padding-inline:16px; }
+.legend button[data-all-learners]:hover { background:#306b9b; border-color:#306b9b; }
 .detail { color:var(--crl-text,#21354e); min-width:0; }
 .detailPeriod { margin-top:20px; padding:clamp(10px,2vw,17px); border:1px solid var(--crl-line,#dbe4ed); border-radius:12px; }
 .detailPeriod:first-child { margin-top:0; }

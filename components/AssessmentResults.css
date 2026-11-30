@@ -1041,6 +1041,9 @@ html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
 .analyticsProgressTools .analyticsComparisonSwitch { justify-content: flex-start; }
 .analyticsProgressTools .analyticsComparisonSwitch button { min-height: 47px; padding: 8px 13px; font-size: 15px; }
 .analyticsLineDetail { min-width: 0; }
+.analyticsLineDetailTools { align-items: flex-start; }
+.analyticsLineDetailComparisons { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.analyticsLineDetailTools .analyticsChartControls { margin-inline-start: auto; }
 .analyticsLineDetail .analyticsLineChart { --line-plot-height: clamp(345px,52dvh,550px); }
 @media (max-width: 760px) {
   .analyticsMobileChartPlot .analyticsUnassessed { height: 340px; }
@@ -1260,22 +1263,22 @@ html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
 }
 .analyticsLearnerGroup {
   border:1px solid var(--crl-line,#dbe3ee); border-radius:10px;
-  background:var(--crl-surface,#fff); min-width:0; overflow:hidden;
+  background:var(--crl-surface,#fff); min-width:0; overflow:clip;
   color:var(--crl-text,#24364d);
 }
 .analyticsLearnerGroup h3 {
-  display:flex; align-items:center; gap:7px; min-height:38px; padding:8px 10px;
+  display:flex; flex-wrap:wrap; align-items:center; gap:7px; min-height:38px; padding:8px 10px;
   margin:0; background:var(--crl-soft,#eef2f7); font:700 14px/1.3 Arial,sans-serif;
 }
 .analyticsLearnerGroup h3 span:last-child {
   margin-left:auto; flex:none; background:var(--crl-surface,#fff); padding:2px 6px; border-radius:5px;
 }
-.analyticsLearnerList { list-style:none; padding:0; margin:0; }
-.analyticsLearnerList li {
+.analyticsDetailLearnerList { list-style:none; padding:0; margin:0; }
+.analyticsDetailLearnerList li {
   display:grid; gap:2px; padding:7px 10px; overflow-wrap:anywhere; font:15px/1.4 Arial,sans-serif;
 }
-.analyticsLearnerList li + li { border-top:1px solid var(--crl-line,#dbe3ee); }
-.analyticsLearnerList small, .analyticsLearnerListEmpty { color:var(--crl-muted,#52637a); }
+.analyticsDetailLearnerList li + li { border-top:1px solid var(--crl-line,#dbe3ee); }
+.analyticsDetailLearnerList small, .analyticsLearnerListEmpty { color:var(--crl-muted,#52637a); }
 .analyticsLearnerListEmpty { margin:0; padding:9px 10px; font-size:14px; }
 
 .analyticsPeriodLearners { margin-top:22px; }
