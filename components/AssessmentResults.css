@@ -1136,6 +1136,7 @@ html[data-crl-theme="dark"] { --analytics-profile-high: #bd97e5; }
   position: fixed;
   z-index: 12000;
   visibility: hidden;
+  pointer-events: none;
   box-sizing: border-box;
   width: min(320px,calc(100vw - 16px));
   max-height: calc(100dvh - 16px);

@@ -189,7 +189,7 @@ function AnalyticsLineDetailDialog({ profile, periods, initialMode, initialGroup
         {comparison.selected.map(item => {
           const rows = learnerLists[item.period]?.[profile] || [];
           return <section className="analyticsLearnerGroup" key={item.period}>
-            <h3>{item.period} <span>Learners: {rows.length}</span></h3>
+            <h3>{item.period} <span>{rows.length} {rows.length === 1 ? 'Learner' : 'Learners'}</span></h3>
             <AnalyticsLearnerList rows={rows} showSection={showSection} />
           </section>;
         })}
@@ -388,7 +388,7 @@ export function AnalyticsPeriodChartDialog({ period, periods, mode, learnerLists
                 <section className="analyticsLearnerGroup" key={profile.label}>
                   <h3>
                     <i className="analyticsLearnerSwatch" style={{ background: readingProfileColor(profile.label) }} aria-hidden="true" />
-                    {profile.label} <span>Learners: {profile.count}</span>
+                    {profile.label} <span>{profile.count} {profile.count === 1 ? 'Learner' : 'Learners'}</span>
                   </h3>
                   <AnalyticsLearnerList rows={learnerLists[period.period]?.[profile.label] || []} showSection={showSection} />
                 </section>

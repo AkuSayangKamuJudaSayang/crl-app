@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useId, useRef, useState } from 'react';
 import { ASSESSMENT_METRICS, assessmentMetricScale } from '../lib/assessmentMetricAnalytics.mjs';
 import { COMPARISON_OPTIONS, COMPARISON_PERIODS, PERIOD_COLORS, linePath } from '../lib/profileComparison.mjs';
 import ClassDialog from './ClassDialog';
+import ChartTooltip from './ChartTooltip';
 import { AnalyticsChartTypeIcon, AnalyticsLearnerList, TimelineComparisonControls } from './SharedAssessmentResults';
 import styles from './ReadingAnalyticsWorkspace.module.css';
 
@@ -50,95 +50,71 @@ function LevelBreakdown({ levels, points }) {
   </details>;
 }
 
-function MetricHint({ hint, metric, series, id }) {
+function MetricHint({ hint, metric, series, id, onDismiss, canOpenLearners }) {
   const { point, x, y } = hint;
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    const node = ref.current;
-    const { offsetWidth: width, offsetHeight: height } = node;
-    const viewportWidth = document.documentElement.clientWidth;
-    const gap = 12;
-    const edge = 8;
-    const left = x + width + gap <= viewportWidth - edge ? x + gap : x - width - gap;
-    const top = y + height + gap <= window.innerHeight - edge ? y + gap : y - height - gap;
-    node.style.left = `${Math.max(edge, Math.min(left, viewportWidth - width - edge))}px`;
-    node.style.top = `${Math.max(edge, Math.min(top, window.innerHeight - height - edge))}px`;
-    node.style.visibility = 'visible';
-  }, [x, y, point, series]);
-
-  return createPortal(<div ref={ref} id={id} role="tooltip" className={styles.tooltip}>
+  return <ChartTooltip id={id} className={styles.tooltip} x={x} y={y} onDismiss={onDismiss}>
     <strong>{point.period}</strong>
     {metric.levels
       ? series.map(item => <div key={item.key}><span><i style={{ background: item.color }} />{item.label}</span><b>{number.format(point.counts[item.key])}</b></div>)
       : <div><span>{metric.axis}</span><b>{number.format(point.value)}</b></div>}
     <small>{point.sample} {point.sample === 1 ? 'learner' : 'learners'} with recorded results</small>
-  </div>, document.body);
+    {canOpenLearners && <small className={styles.tooltipAction}>Press to see all learners.</small>}
+  </ChartTooltip>;
 }
 
 function MetricPlot({ metric, points, scale, type, series, onOpenBar }) {
   const [hint, setHint] = useState(null);
   const openedFrom = useRef(null);
   const hintId = useId();
-  const hasHint = hint !== null;
-  useEffect(() => {
-    if (!hasHint) return;
-    const close = () => setHint(null);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    window.addEventListener('blur', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-      window.removeEventListener('blur', close);
-    };
-  }, [hasHint]);
+  const closeHint = useCallback(() => setHint(null), []);
   const { max, ticks } = scale;
   const columns = { gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` };
   const line = type === 'line';
   const xAt = index => (index + 0.5) / points.length * 100;
   const asPercent = value => value / max * 100;
   const positionValue = (point, item) => metric.levels ? point.counts[item.key] : point.value;
-  function showAtTarget(point, target) {
+  function showAtTarget(point, target, seriesKeys) {
     const { left, top, width, height } = target.getBoundingClientRect();
-    setHint({ point, x: left + width / 2, y: top + height / 2 });
+    setHint({ point, seriesKeys, x: left + width / 2, y: top + height / 2 });
   }
 
-  const tooltipEvents = point => {
+  const tooltipEvents = (point, seriesKeys) => {
     const show = event => {
       if (event.pointerType !== 'mouse') return;
       const { currentTarget, clientX: x, clientY: y } = event;
       // A dialog uncovering the bar fires a boundary event with a stationary pointer.
-      if (openedFrom.current?.target === currentTarget && event.type === 'pointerenter') return;
+      if (openedFrom.current === currentTarget && event.type === 'pointerenter') return;
       openedFrom.current = null;
-      setHint({ point, x, y });
+      setHint({ point, seriesKeys, x, y });
     };
     return {
       'aria-describedby': hint?.point === point ? hintId : undefined,
-      onPointerEnter: show, onPointerMove: show, onPointerLeave: () => setHint(null),
+      onPointerEnter: show, onPointerMove: show, onPointerLeave: closeHint,
       onFocus: event => {
-        const opener = openedFrom.current;
-        if (opener?.target === event.currentTarget && opener.restoreFocus) {
-          opener.restoreFocus = false;
-          return;
-        }
-        if (event.currentTarget.matches(':focus-visible')) showAtTarget(point, event.currentTarget);
+        if (openedFrom.current === event.currentTarget) return;
+        if (event.currentTarget.matches(':focus-visible')) showAtTarget(point, event.currentTarget, seriesKeys);
       },
-      onBlur: () => setHint(null),
+      onBlur: event => {
+        if (openedFrom.current === event.currentTarget && !event.relatedTarget?.closest?.('[data-crl-class-dialog]')) {
+          openedFrom.current = null;
+        }
+        closeHint();
+      },
       onKeyDown: event => {
         if (event.key === 'Escape' && hint) {
           event.stopPropagation();
-          setHint(null);
+          closeHint();
         }
       },
     };
   };
 
-  function showLineHint(event) {
+  function showLineHint(event, seriesKey) {
     if (event.pointerType !== 'mouse') return;
     const rect = event.currentTarget.ownerSVGElement.getBoundingClientRect();
     const index = Math.max(0, Math.min(points.length - 1, Math.floor((event.clientX - rect.left) / rect.width * points.length)));
     const point = points[index];
-    setHint(point.value === null ? null : { point, x: event.clientX, y: event.clientY });
+    setHint(point.value === null ? null : { point, seriesKeys: [seriesKey], x: event.clientX, y: event.clientY });
   }
 
   return <div className={styles.chart} data-stacked={Boolean(metric.levels) || undefined}>
@@ -153,7 +129,8 @@ function MetricPlot({ metric, points, scale, type, series, onOpenBar }) {
           {series.map(item => <path key={item.key} d={linePath(points.map((point, index) => point.value === null
             ? null : { x: xAt(index), y: 100 - asPercent(positionValue(point, item)) }),
           ({ x, y }) => `${x} ${y}`)} fill="none" stroke={item.color} vectorEffect="non-scaling-stroke"
-          onPointerEnter={showLineHint} onPointerMove={showLineHint} onPointerLeave={() => setHint(null)} />)}
+          data-highlighted={hint?.seriesKeys?.includes(item.key) || undefined}
+          onPointerEnter={event => showLineHint(event, item.key)} onPointerMove={event => showLineHint(event, item.key)} onPointerLeave={closeHint} />)}
         </svg>}
         {points.map(point => {
           if (point.value === null) return <div className={styles.mark} key={point.period}><span aria-hidden="true" className={styles.noMark}>—</span></div>;
@@ -161,9 +138,12 @@ function MetricPlot({ metric, points, scale, type, series, onOpenBar }) {
           return <div className={styles.mark} key={point.period}>
             {line ? [...new Set(series.map(item => positionValue(point, item)))].map(value => {
               const matching = series.filter(item => positionValue(point, item) === value);
+              const seriesKeys = matching.map(item => item.key);
               return <button key={value} type="button" className={styles.dot} style={{ '--point': `${asPercent(value)}%`, '--dot-color': matching[0].color }}
                 aria-label={`${point.period}, ${matching.map(item => item.label).join(', ')}: ${number.format(value)}`}
-                {...tooltipEvents(point)} onClick={event => { if (hint?.point !== point) showAtTarget(point, event.currentTarget); }}>
+                {...tooltipEvents(point, seriesKeys)} onClick={event => {
+                  if (hint?.point !== point) showAtTarget(point, event.currentTarget, seriesKeys);
+                }}>
                 {series.length === 1 && <span className={styles.dotValue} aria-hidden="true">{number.format(value)}</span>}
               </button>;
             }) : <>
@@ -183,14 +163,14 @@ function MetricPlot({ metric, points, scale, type, series, onOpenBar }) {
                     if (hint?.point !== point) showAtTarget(point, event.currentTarget);
                     return;
                   }
-                  openedFrom.current = { target: event.currentTarget, restoreFocus: true };
-                  setHint(null);
+                  openedFrom.current = event.currentTarget;
+                  closeHint();
                   onOpenBar(point.period);
                 }} />
             </>}
           </div>;
         })}
-        {hint && <MetricHint id={hintId} hint={hint} metric={metric} series={series} />}
+        {hint && <MetricHint id={hintId} hint={hint} metric={metric} series={series} onDismiss={closeHint} canOpenLearners={!line && Boolean(onOpenBar)} />}
       </div>
     </div>
     <div className={styles.periods} style={columns} aria-label="Assessment timeline and recorded results">
@@ -207,7 +187,7 @@ function LearnersByScore({ metric, point, level, showSection }) {
     : point.breakdown;
   return groups.length ? <div className="analyticsLearnerGroups">
     {groups.map(({ value, rows }) => <section className="analyticsLearnerGroup" key={value}>
-      <h3>{metric.groupLabel}: {typeof value === 'number' ? number.format(value) : value}<span>Learners: {number.format(rows.length)}</span></h3>
+      <h3>{metric.groupLabel}: {typeof value === 'number' ? number.format(value) : value}<span>{number.format(rows.length)} {rows.length === 1 ? 'Learner' : 'Learners'}</span></h3>
       <AnalyticsLearnerList rows={rows} showSection={showSection}
         emptyText={metric.levels ? 'No learners at this level.' : 'No learners with this score.'} />
     </section>)}

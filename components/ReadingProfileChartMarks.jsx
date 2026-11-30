@@ -1,8 +1,8 @@
 "use client";
 
-import {useCallback,useLayoutEffect,useRef,useState} from 'react';
-import {createPortal} from 'react-dom';
+import {useCallback,useState} from 'react';
 import {linePath,profileLineData} from '../lib/profileComparison.mjs';
+import ChartTooltip from './ChartTooltip';
 
 const PROFILE_DESCRIPTIONS = {
   'Low Emerging Reader': 'can recognize many letters and sounds and may need practice blending them to read whole words.',
@@ -22,8 +22,7 @@ export function useProfileChartDetails() {
   function show(event,period,profiles) {
     if (event.pointerType !== 'mouse') return;
     const {currentTarget:anchor,clientX:x,clientY:y} = event;
-    setActive(current => current?.anchor === anchor && current.period === period
-      ? current : {anchor,period,profiles,x,y});
+    setActive({anchor,period,profiles,x,y});
   }
   const close = useCallback(() => setActive(null),[]);
   return {active,show,close};
@@ -35,7 +34,7 @@ export function ProfileChartBar({period,profile,details,onExpand,color,value}) {
     style:{'--bar-color':color},
     'aria-label':profileChartLabel(period,[profile]),
     'aria-description':profileChartDescription([profile]),
-    onPointerEnter:event => details.show(event,period,[profile]),
+    onPointerMove:event => details.show(event,period,[profile]),
     onPointerLeave:details.close,
   };
   return <>
@@ -53,63 +52,24 @@ function ProfileChartMark({period,profiles,details,style,children}) {
     style={style}
     aria-label={profileChartLabel(period,profiles)}
     aria-description={profileChartDescription(profiles)}
-    onPointerEnter={event => details.show(event,period,profiles)}
+    onPointerMove={event => details.show(event,period,profiles)}
     onPointerLeave={details.close}
   >{children}</span>;
 }
 
 export function ProfileChartDetails({details,color}) {
-  const hintRef = useRef(null);
-  const active = details.active;
-  const close = details.close;
-  useLayoutEffect(() => {
-    const hint = hintRef.current;
-    if (!active || !hint) return;
+  if (!details.active) return null;
+  const {anchor,period,profiles,x,y} = details.active;
 
-    const {anchor,x,y} = active;
-    const controls = anchor.closest('.analyticsProgressPanel,.analyticsLineDetail')?.querySelector('.analyticsProgressTools')
-      || anchor.closest('.analyticsChartDialog')?.querySelector('.analyticsChartDialogHead');
-    const gap = 8;
-    const topLimit = Math.max(gap,(controls?.getBoundingClientRect().bottom ?? 0) + gap);
-    const bottomLimit = window.innerHeight - gap;
-    const availableAbove = y - gap - topLimit;
-    const availableBelow = bottomLimit - y - gap;
-    const above = availableAbove >= hint.offsetHeight || availableAbove > availableBelow;
-    const room = above ? availableAbove : availableBelow;
-
-    if (room <= 0) return;
-    hint.style.maxHeight = `${room}px`;
-    hint.style.left = `${Math.max(gap,Math.min(x - hint.offsetWidth / 2,document.documentElement.clientWidth - hint.offsetWidth - gap))}px`;
-    hint.style.top = `${above ? y - hint.offsetHeight - gap : y + gap}px`;
-    hint.style.visibility = 'visible';
-
-    const escape = event => { if (event.key === 'Escape') close(); };
-    window.addEventListener('scroll',close,true);
-    window.addEventListener('resize',close);
-    window.addEventListener('blur',close);
-    document.addEventListener('keydown',escape);
-    return () => {
-      window.removeEventListener('scroll',close,true);
-      window.removeEventListener('resize',close);
-      window.removeEventListener('blur',close);
-      document.removeEventListener('keydown',escape);
-    };
-  },[active,close]);
-  if (!active) return null;
-  const {anchor,period,profiles} = active;
-
-  return createPortal(<div
+  return <ChartTooltip x={x} y={y} onDismiss={details.close}
     className={`analyticsProfileHint${anchor.closest(".analyticsLineDetail") ? " analyticsProfileHintInDialog" : ""}`}
-    role="tooltip"
-    ref={hintRef}
-    onPointerEnter={close}
   >
     <span className="analyticsHintPeriod">{period}</span>
     {profiles.map(profile => <div className="analyticsHintProfile" key={profile.label}>
       <strong><i aria-hidden="true" style={{background:color(profile.label)}} />{profile.label}</strong>
       <p>{profileSentence(profile)}</p>
     </div>)}
-  </div>,document.body);
+  </ChartTooltip>;
 }
 
 const pointPeriodLabel = ({period,label}) => label === period ? period : `${period} · ${label}`;
@@ -151,7 +111,6 @@ export function AnalyticsProfileLines({comparison,mode,grouping,details,color,pr
             {ticks.map(tick => <line className="analyticsLineGrid" key={tick} x1="0" x2="100" y1={100 - 100 * tick / max} y2={100 - 100 * tick / max} />)}
             {series.map(({label,points:observations}) => <path key={label} d={linePath(observations,point => `${point.x} ${point.y}`)}
               fill="none" stroke={color(label)} vectorEffect="non-scaling-stroke" pointerEvents="stroke"
-              onPointerEnter={event => showLineObservation(event,observations)}
               onPointerMove={event => showLineObservation(event,observations)}
               onPointerLeave={details.close} />)}
           </svg>

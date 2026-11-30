@@ -1,5 +1,27 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-30.7 — Chart hover and legend spacing
+
+Dated 30 November 2026 in Asia/Manila.
+
+Reading Profile Progress bars, lines and markers now share the same
+cursor-following tooltip placement as Assessment Metrics, including in
+chart dialogs. Assessment metric bars brighten and the active line
+thickens during hover. Metric bars that open a learner list show that
+action at the bottom of their tooltip. All metric legends have more
+space below the divider, and learner counts appear as 12 Learners or
+1 Learner beside their group label.
+
+Updated the shared chart tooltip, chart marks, analytics styles, and
+learner group headers. PWA cache v149 refreshes the chart assets. The
+previous application release can be restored without a database migration.
+
+Chromium checks with synthetic results covered cursor tracking in both
+chart views and their dialogs, hover highlights, legend spacing,
+tooltip dismissal and keyboard focus, and 320 px touch interactions.
+The clean install, dependency audit with zero findings, assessment
+regressions and production build passed.
+
 ## CRL-2026-11-30.6 — Analytics dialog scrolling and controls
 
 Dated 30 November 2026 in Asia/Manila.
