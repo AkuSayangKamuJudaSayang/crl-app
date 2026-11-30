@@ -43,6 +43,8 @@ import ClassRecordImport from "./ClassRecordImport";
 import ClassWorkspace from "../../components/ClassWorkspace";
 import AnalyticsClassPicker from "../../components/AnalyticsClassPicker";
 import AnalyticsReportActions from "../../components/AnalyticsReportActions";
+import ReadingAnalyticsWorkspace from '../../components/ReadingAnalyticsWorkspace';
+import { assessmentMetricPeriods } from '../../lib/assessmentMetricAnalytics.mjs';
 import { profileLearnerLists } from '../../lib/analyticsLearnerLists.mjs';
 import { analyticsClassScope } from "../../lib/analyticsClassScope.mjs";
 import TeacherReadingRecommendations from "../../components/TeacherReadingRecommendations";
@@ -2102,6 +2104,8 @@ export default function TeacherPage() {
   const analyticsProfileLearners = useMemo(() => profileLearnerLists(analyticsAssessedRows.map(({ assessment, profile, learner }) => ({
     period: assessment.assessment_period, profile, learner,
   }))), [analyticsAssessedRows]);
+
+  const analyticsMetrics = useMemo(() => assessmentMetricPeriods(analyticsAssessedRows.map(row => row.assessment)), [analyticsAssessedRows]);
 
   const analyticsPeriodComparison = useMemo(() => PERIODS.map(period =>
     summarizeProfilePeriod(period,analyticsAssessedRows
@@ -7404,8 +7408,8 @@ export default function TeacherPage() {
 
         .multiLearnerModal { width: min(1120px, 96vw); }
         .multiLearnerBody { padding-top: 14px; }
-        .addLearnerHeaderActions { display:flex; flex:1; min-width:0; gap:8px 14px; align-items:center; flex-wrap:wrap; }
-        .addLearnerHeaderActions .toolbarButton { min-height:44px; }
+        .multiLearnerModal .bulkFormHeader { align-items:center; flex-wrap:wrap; gap:8px 12px; }
+        .multiLearnerModal .bulkFormHeader .toolbarButton { min-height:44px; margin-left:auto; }
         .learnerTransferBadge {
           justify-self:start; width:fit-content; padding:3px 8px; border-radius:6px;
           background:var(--crl-surface-2); color:var(--crl-text); font-size:12px; font-weight:700;
@@ -13172,28 +13176,29 @@ export default function TeacherPage() {
                     if (analyticsChartFocus) setAnalyticsChartFocus(null);
                   }}
                 >
-                  <div style={{display:"flex",justifyContent:"flex-end",alignItems:"center",flexWrap:"wrap",gap:12,padding:"12px 16px 0"}}>
+                  <ReadingAnalyticsWorkspace metrics={analyticsMetrics} selection={analyticsComparisonSelection}
+                    onSelectionChange={setAnalyticsComparisonSelection} reports={
                     <AnalyticsReportActions report={{
                       title: `Reading Profile Analytics · ${analyticsScope.year?.label || "School Year"} · ${analyticsScope.section?.name || "All sections"}`,
                       periods:analyticsPeriodComparison,selection:analyticsComparisonSelection,mode:analyticsChartMode,lineGrouping:analyticsLineGrouping,
                       scope:{schoolName:user?.school_name,schoolId:user?.school_id,teacherName:user?.full_name,year:analyticsScope.year?.label,section:analyticsScope.section?.name||"All sections"}
                     }} onError={message=>showToast(message,"error")} />
-                  </div>
-                  <ReadingProfileProgressChart
-                    periods={analyticsPeriodComparison}
-                    learnerLists={analyticsProfileLearners}
-                    singleGraph={analyticsScope.allSections}
-                    mode={analyticsChartMode}
-                    onModeChange={setAnalyticsChartMode}
-                    focus={analyticsChartFocus}
-                    onFocus={setAnalyticsChartFocus}
-                    onExpand={setAnalyticsChartOverlayPeriod}
-                    selection={analyticsComparisonSelection}
-                    onSelectionChange={setAnalyticsComparisonSelection}
-                    lineGrouping={analyticsLineGrouping}
-                    onLineGroupingChange={setAnalyticsLineGrouping}
-                  />
-
+                  }>
+                    <ReadingProfileProgressChart
+                      periods={analyticsPeriodComparison}
+                      learnerLists={analyticsProfileLearners}
+                      singleGraph={analyticsScope.allSections}
+                      mode={analyticsChartMode}
+                      onModeChange={setAnalyticsChartMode}
+                      focus={analyticsChartFocus}
+                      onFocus={setAnalyticsChartFocus}
+                      onExpand={setAnalyticsChartOverlayPeriod}
+                      selection={analyticsComparisonSelection}
+                      onSelectionChange={setAnalyticsComparisonSelection}
+                      lineGrouping={analyticsLineGrouping}
+                      onLineGroupingChange={setAnalyticsLineGrouping}
+                    />
+                  </ReadingAnalyticsWorkspace>
                 </div>}
                 </>
               )}
@@ -13419,11 +13424,7 @@ export default function TeacherPage() {
           >
             <div className="modal multiLearnerModal">
               <div className="modalHeader">
-                <div className="addLearnerHeaderActions">
-                  <h2>Add New Learners</h2>
-                  <button type="button" className="toolbarButton" disabled={savingLearner || !selectedClass}
-                    onClick={() => setTransfereesOpen(true)}>Add Transferees</button>
-                </div>
+                <h2>Add New Learners</h2>
                   <button
                     type="button"
                     className="closeButton"
@@ -13438,6 +13439,8 @@ export default function TeacherPage() {
               <div className="modalBody multiLearnerBody">
                 <div className="bulkFormHeader">
                   <span>{learnerRows.length} row{learnerRows.length === 1 ? "" : "s"}</span>
+                  <button type="button" className="toolbarButton primaryBlueButton" disabled={savingLearner || !selectedClass}
+                    onClick={() => setTransfereesOpen(true)}>Add Transferees</button>
                 </div>
 
                 <div className="learnerRowsScroller">

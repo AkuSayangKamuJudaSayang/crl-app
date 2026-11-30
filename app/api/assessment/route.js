@@ -2039,6 +2039,7 @@ async function assessmentRead(
 
         assessments.push({
               id: session.id,
+              metrics_recorded: Boolean(session.sessionMetrics),
 
               learner_id:
                 session.learnerId,

@@ -5,6 +5,25 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Assessment metrics comparison — CRL-2026-11-30.4
+
+Teacher and coordinator Analytics reuse the authorized class scope and
+the latest completed record per learner and period. Assessment metrics
+share the profile view's comparison choice. The letter, word,
+comprehension and correct WPM charts average the applicable values and
+show their sample sizes. Part 1 groups learners by the shared refresher
+classification. The miscues chart sums scored passage miscues. Total
+correct answers combines recorded letter, word and comprehension
+answers. Tasks skipped by stop rules or missing in an imported
+scoresheet stay out of their corresponding averages. The chart keeps
+recorded zeroes. Printable reading-profile reports remain available
+from the Reading profiles view.
+
+The timeline learner buttons from .3 were removed. The line legend
+still opens learner names for the chosen profile by timeline. In the
+teacher transferee editor, Pending Approvals is an anchored panel and
+uses the same submission status and refresh paths.
+
 ## Teacher transferee submissions and learner lists — CRL-2026-11-30.3
 
 This supersedes the coordinator-entry and teacher-acceptance workflow

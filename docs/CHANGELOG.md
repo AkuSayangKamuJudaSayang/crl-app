@@ -1,5 +1,35 @@
 # CRL-App version and change notes
 
+## CRL-2026-11-30.4 — Assessment metric charts and transferee panel
+
+Date: 30 November 2026, Asia/Manila.
+
+Teacher and coordinator Analytics now offer an Assessment metrics view
+beside Reading profiles. It compares letter sounds, word reading,
+Part 1 reading levels, comprehension, correct WPM, miscues and correct
+answers using the selected class and timeline comparison. Scores and
+WPM are averages. The other quantitative totals are sums and Part 1
+is a learner distribution. Each chart identifies its axis, legend and
+contributing learners. Missing measurements stay blank and recorded
+zeroes remain in the aggregates.
+
+Removed the separate timeline learner buttons and dialogs. The line
+legend still opens the learners for a profile across the selected
+timelines. In Add New Learners, the blue Add Transferees button sits at
+the top right of the form. The blue Pending Approvals button opens a
+panel anchored to its button, with status refresh and dismissal by
+Escape or outside click.
+
+Updated teacher and coordinator analytics presentation, the shared
+metric adapter, the transferee controls and PWA cache v146. The release
+uses the existing database schema and archived assessment records.
+
+Clean install, zero-finding dependency audit, assessment regressions
+and production build passed. Synthetic tests verified shared metrics,
+missing scores and stop rules. Browser checks covered the approval
+flow, both button locations, the nonmodal panel, all timeline pairs,
+legends, mobile chart widths, profile drill-down and bar enlargement.
+
 ## CRL-2026-11-30.3 — Teacher transferee submissions and analytics learner lists
 
 Date: 30 November 2026, Asia/Manila.

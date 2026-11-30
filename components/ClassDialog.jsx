@@ -11,8 +11,7 @@ export default function ClassDialog({
   children,
   wide = false,
   showClose = false,
-  headerAction,
-  parked = false
+  headerAction
 }) {
   const ref = useRef(null),
     id = useId(),
@@ -63,9 +62,9 @@ export default function ClassDialog({
   }, []);
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className={styles.shade} inert={parked || undefined}>
+    <div className={styles.shade}>
       <div className={`${styles.dialog} ${wide ? styles.wideDialog : ""}`} tabIndex={-1} ref={ref}
-        data-crl-class-dialog="" role="dialog" aria-modal={!parked} aria-labelledby={id}>
+        data-crl-class-dialog="" role="dialog" aria-modal="true" aria-labelledby={id}>
         <div className={styles.dialogHeader}>
           {headerAction
             ? <div className={styles.dialogTitleGroup}><h2 id={id}>{title}</h2>{headerAction}</div>

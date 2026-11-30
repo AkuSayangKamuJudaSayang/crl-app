@@ -106,3 +106,23 @@
 @media (prefers-reduced-motion: reduce) {
   .button, .primary { transition: none; }
 }
+
+.approvalAnchor { position:relative; min-width:0; }
+.approvalAnchor .primary { background:#275383; border-color:#275383; color:#fff; }
+.approvalPopover {
+  position:absolute; z-index:5; top:calc(100% + 8px); left:0; width:min(400px, 50vw);
+  padding:13px; max-height:min(50dvh, 400px); overflow:auto; overscroll-behavior:contain;
+  border:1px solid var(--crl-line, #c8d5e4); border-radius:12px;
+  background:var(--crl-surface, #fff); box-shadow:0 15px 35px #0e233542;
+}
+.approvalPopover .listHeading h3 { font-size:15px; }
+.approvalPopover .listHeading {
+  position:sticky; top:-13px; z-index:1;
+  padding:7px 0; background:var(--crl-surface, #fff);
+}
+.approvalActions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.approvalActions .button { padding:5px 10px; font-size:14px; }
+@media(max-width:680px) {
+  .approvalAnchor { position:static; }
+  .approvalPopover { top:calc(100% - 7px); inset-inline:12px; width:auto; }
+}

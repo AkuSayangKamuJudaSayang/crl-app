@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import ClassDialog from './ClassDialog';
 import { manilaDate, readTransferScoresheet, TRANSFER_PERIODS } from '../lib/transferScoresheet.mjs';
 import styles from './Transferees.module.css';
@@ -128,15 +128,17 @@ function Scoresheet({ results, onChange }) {
   </div>;
 }
 
-function ApprovalStatus({ url, offline, onApproved, onClose }) {
+function ApprovalStatus({ id, url, offline, onApproved, onClose }) {
   const { rows, reading, error, refresh } = useTransferList(url, !offline, items => {
     if (items.some(item => item.acceptedAt)) void onApproved();
   });
-  return <ClassDialog title="Pending Approvals" onClose={onClose} showClose wide>
-    <section className={styles.inbox}>
+  return <section id={id} className={`${styles.inbox} ${styles.approvalPopover}`} aria-label="Pending Approvals">
       <div className={styles.listHeading}>
         <h3>Submission status</h3>
-        <button type="button" className={styles.button} disabled={offline || reading} onClick={refresh}>Refresh</button>
+        <div className={styles.approvalActions}>
+          <button type="button" className={styles.button} disabled={offline || reading} onClick={refresh}>Refresh</button>
+          <button type="button" className={styles.button} onClick={onClose} aria-label="Close approvals">×</button>
+        </div>
       </div>
       {offline && <p className={styles.empty}>Connect to the internet to check approvals.</p>}
       {reading && <p role="status" className={styles.empty}>Checking approvals…</p>}
@@ -146,8 +148,7 @@ function ApprovalStatus({ url, offline, onApproved, onClose }) {
         <TransfereeInfo row={row} />
         <span className={row.acceptedAt ? styles.approved : styles.pending}>{row.acceptedAt ? 'Approved' : 'Pending approval'}</span>
       </article>)}
-    </section>
-  </ClassDialog>;
+  </section>;
 }
 
 export function TeacherTransferees({ section, schoolYear, rosterVersion, offline, onApproved, onClose }) {
@@ -157,7 +158,33 @@ export function TeacherTransferees({ section, schoolYear, rosterVersion, offline
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const batchRef = useRef(null);
+  const approvalAnchor = useRef(null);
+  const approvalButton = useRef(null);
+  const approvalId = useId();
   const url = `/api/transferees?section=${encodeURIComponent(section.id)}`;
+
+  function closeApprovals() {
+    setStatusOpen(false);
+    approvalButton.current?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (!statusOpen) return undefined;
+    const onPointerDown = event => {
+      if (!approvalAnchor.current?.contains(event.target)) setStatusOpen(false);
+    };
+    const onEscape = event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeApprovals();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onEscape, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onEscape, true);
+    };
+  }, [statusOpen]);
 
   function changeRows(change) {
     batchRef.current = null;
@@ -187,10 +214,15 @@ export function TeacherTransferees({ section, schoolYear, rosterVersion, offline
     }
   }
 
-  return <>
-    <ClassDialog title="Add Transferees" headerAction={<button type="button" className={styles.button}
-      disabled={busy} onClick={() => setStatusOpen(true)}>Pending Approvals</button>}
-      onClose={onClose} busy={busy} parked={statusOpen} showClose wide>
+  return (
+    <ClassDialog title="Add Transferees" headerAction={
+      <div className={styles.approvalAnchor} ref={approvalAnchor}>
+        <button type="button" className={styles.primary} ref={approvalButton} disabled={busy}
+          aria-expanded={statusOpen} aria-controls={statusOpen ? approvalId : undefined}
+          onClick={() => setStatusOpen(open => !open)}>Pending Approvals</button>
+        {statusOpen && <ApprovalStatus id={approvalId} url={url} offline={offline} onApproved={onApproved} onClose={closeApprovals} />}
+      </div>}
+      onClose={() => statusOpen ? closeApprovals() : onClose()} busy={busy} showClose wide>
       <form className={styles.form} onSubmit={submit}>
         <div><strong>{section.name} · {schoolYear}</strong><p className={styles.hint}>Submit learners for coordinator approval. Enter scores only for completed periods.</p></div>
         {offline && <p className={styles.empty}>Connect to the internet to submit transferees.</p>}
@@ -229,8 +261,7 @@ export function TeacherTransferees({ section, schoolYear, rosterVersion, offline
         </div>
       </form>
     </ClassDialog>
-    {statusOpen && <ApprovalStatus url={url} offline={offline} onApproved={onApproved} onClose={() => setStatusOpen(false)} />}
-  </>;
+  );
 }
 
 export function CoordinatorTransferees() {
