@@ -33,6 +33,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 
  const header=all.find(n=>n.props?.className==='bentoHomeHead');header.props.onClick();assert.equal(expanded,true);header.props.onClick();assert.equal(expanded,false);
  const buttons=all.filter(n=>n.props?.className==='bentoTile');assert.equal(buttons.length,3);buttons.forEach(n=>n.props.onClick());assert.deepEqual(calls,['conduct','records','recommendations']);
+ const labelLines=buttons.slice(0,2).map(button=>button.props.children[0].props.children.map(line=>line.props.children));
+ assert.deepEqual(JSON.parse(JSON.stringify(labelLines)),[['Conduct','Assessment'],['Assessment','Records']]);
  console.log('PASS actual menu navigation, revised overview cards and disclosure without learner table');
  if(!process.argv.includes('--browser'))return;
  const os=require('node:os'),path=require('node:path'),{chromium}=require(process.env.CRL_PLAYWRIGHT_MODULE||'playwright'),webpackModule=require('next/dist/compiled/webpack/webpack');webpackModule.init();

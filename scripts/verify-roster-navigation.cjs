@@ -89,17 +89,23 @@ const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),Rea
  assert.equal(followUp.matchesReadingFollowUp(followUpLearner,byLearner.get('1').BoSY,'BoSY','','','Synthetic Learner'),true);
  assert.equal(followUp.matchesReadingFollowUp(followUpLearner,byLearner.get('1').BoSY,'BoSY','','','000000000001'),true);
  assert.equal(followUp.matchesReadingFollowUp(followUpLearner,byLearner.get('1').BoSY,'BoSY','','','unknown'),false);
- const {buildReadingFollowUpReport}=await import('../lib/readingFollowUpExport.js');
- const xlsx=await import('xlsx');
- const {blob,filename}=await buildReadingFollowUpReport({learners:[followUpLearner],results:byLearner,period:'BoSY',section:'Sample',year:'2026-2027'});
- const sheet=xlsx.read(await blob.arrayBuffer(),{type:'array'}).Sheets['Reading Follow-Up'];
- assert.match(filename,/2026-2027_Sample_BoSY\.xlsx$/);
- assert.equal(sheet.D2.v,'000000000001');
- assert.equal(sheet.G2.v,'Low Emerging Reader');
- assert.equal(sheet.H2.v,'=1+1');
- assert.equal(sheet.H2.f,undefined);
- assert.equal(sheet.I2.v,'Guided word decoding, Letter–sound practice');
- assert.equal(sheet['!autofilter'].ref,'A1:I2');
+ const {createReadingFollowUpReport,READING_FOLLOW_UP_PRINT_CSS}=await import('../lib/readingFollowUpExport.js');
+ const element=()=>({attrs:{},children:[],setAttribute(key,value){this.attrs[key]=value;},appendChild(node){this.children.push(node);return node;}});
+ const doc={createElement:tag=>tag==='canvas'?{getContext:()=>({measureText:text=>({width:text.length*7})})}:element(),createElementNS:element};
+ const reportOptions={learners:[followUpLearner],results:byLearner,period:'BoSY',section:'Sample',year:'2026-2027',teacherName:'Synthetic Teacher'};
+ const report=createReadingFollowUpReport(doc,reportOptions);
+ const textLines=page=>page.children[0].children.map(node=>node.textContent).filter(text=>text!==undefined);
+ assert.equal(report.children.length,1);
+ for(const value of ['LRN: 000000000001','Low Emerging Reader','Recommendation: =1+1','Interventions: Guided word decoding, Letter–sound practice','Prepared by:','Synthetic Teacher']) {
+  assert.ok(textLines(report.children[0]).includes(value),value);
+ }
+ const longLearner={...followUpLearner,period_recommendations:{BoSY:Array.from({length:99},(_,i)=>`Line ${i+1}`).join('\n')}};
+ const longReport=createReadingFollowUpReport(doc,{...reportOptions,learners:[longLearner]});
+ const lastPage=longReport.children.at(-1);
+ assert.ok(longReport.children.length>1);
+ assert.ok(longReport.children.slice(0,-1).every(page=>!textLines(page).includes('Prepared by:')));
+ for(const text of ['Learner 1 (continued)','Line 99','Prepared by:','Synthetic Teacher']) assert.ok(textLines(lastPage).includes(text),text);
+ assert.match(READING_FOLLOW_UP_PRINT_CSS,/@page\{size:A4 portrait;margin:0\}/);
  const route=fs.readFileSync('app/api/assessment/route.js','utf8');
  const saveStart=route.indexOf('    if (action === "save_learner_recommendations")');
  const saveEnd=route.indexOf('    if (action === "reconcile_offline_assessment")',saveStart);

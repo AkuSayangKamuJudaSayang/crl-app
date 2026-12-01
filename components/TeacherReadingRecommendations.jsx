@@ -9,9 +9,9 @@ import { readLearnerInterventions, readLearnerRecommendations } from "../lib/lea
 import { readingInterventionLabels } from "../lib/readingInterventions.mjs";
 import { matchesReadingFollowUp } from "../lib/readingFollowUp.mjs";
 import { learnerPeriodProfile } from "../lib/learnerPeriodResults.mjs";
-import { buildReadingFollowUpReport } from "../lib/readingFollowUpExport";
+import { buildReadingFollowUpReport, printReadingFollowUpReport } from "../lib/readingFollowUpExport";
 
-export default function TeacherReadingRecommendations({ learners, results, periods, section, year, readOnly, onSave, onError }) {
+export default function TeacherReadingRecommendations({ learners, results, periods, section, year, schoolName, schoolId, teacherName, readOnly, onSave, onError }) {
   const [period, setPeriod] = useState(periods[0]);
   const [profile, setProfile] = useState("Low Emerging Reader");
   const [recommendation, setRecommendation] = useState("");
@@ -23,15 +23,25 @@ export default function TeacherReadingRecommendations({ learners, results, perio
     .filter(learner => matchesReadingFollowUp(learner, results.get(String(learner.id))?.[period], period, profile, recommendation, search))
     .sort((left, right) => formatName(left).localeCompare(formatName(right))),
   [learners, results, period, profile, recommendation, search]);
+  const report = { learners: visible, results, period, section, year, schoolName, schoolId, teacherName };
+
+  function printReport() {
+    const failed = () => onError("Unable to print the report. Please try again.", "error");
+    try {
+      printReadingFollowUpReport(report, failed);
+    } catch {
+      failed();
+    }
+  }
 
   async function exportReport() {
     if (exporting || !visible.length) return;
     setExporting(true);
     try {
-      const { blob, filename } = await buildReadingFollowUpReport({ learners: visible, results, period, section, year });
+      const { blob, filename } = await buildReadingFollowUpReport(report);
       downloadBlob(blob, filename);
     } catch (error) {
-      onError(error?.message || "Unable to export the follow-up report.", "error");
+      onError(error?.message || "Unable to export the report.", "error");
     } finally {
       setExporting(false);
     }
@@ -73,9 +83,12 @@ export default function TeacherReadingRecommendations({ learners, results, perio
             <h2>{section}</h2>
             <p>{year}{readOnly ? " · Read-only" : ""}</p>
           </div>
-          <button type="button" className="toolbarButton" disabled={!visible.length || exporting} onClick={exportReport}>
-            {exporting ? "Preparing report…" : "Export follow-up report"}
-          </button>
+          <div className="recommendationReportActions">
+            <button type="button" data-action="print" disabled={!visible.length || exporting} onClick={printReport}>Print Report</button>
+            <button type="button" data-action="export" disabled={!visible.length || exporting} onClick={exportReport}>
+              {exporting ? "Preparing PDF…" : "Export Report"}
+            </button>
+          </div>
         </div>
         <p className="recommendationsCount" role="status">{visible.length} {visible.length === 1 ? "learner" : "learners"}</p>
         {!visible.length && <p className="recommendationsEmpty">No learners match these filters.</p>}

@@ -1,5 +1,29 @@
 # CRL-App version and change notes
 
+## CRL-2026-12-01.1 — Recommendations report and teacher menu
+
+Dated 1 December 2026 in Asia/Manila.
+
+Recommendations and Interventions now offers blue Print Report and green
+Export Report actions. They use the same formal A4 portrait layout and
+the current class, timeline and filters. The PDF replaces the workbook
+download in this workspace. Pages repeat the report heading and columns.
+The final learner row or continuation shares a page with Prepared by and
+the signed-in teacher’s name. The native learner disclosure gains a light
+hover highlight in both themes. The dashboard keeps its tile order and
+stacks the words in Conduct Assessment and Assessment Records.
+
+Updated the teacher dashboard, recommendations controls, report layout,
+shared SVG-to-PDF export, and PWA cache v150. There is no database
+migration. Roll back by deploying the previous application release.
+
+The clean install, zero-finding dependency audit, assessment regressions
+and production build passed. Chromium verified dashboard navigation at
+nine widths from 320 to 1440 px in both themes, arrow hover, report
+controls, empty-state handling, and the existing analytics export.
+Rendered one- and eight-page synthetic reports matched between print
+and export and kept the signature block with learner content.
+
 ## CRL-2026-11-30.7 — Chart hover and legend spacing
 
 Dated 30 November 2026 in Asia/Manila.

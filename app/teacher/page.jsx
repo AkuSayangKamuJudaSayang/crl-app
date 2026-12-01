@@ -12439,7 +12439,15 @@ export default function TeacherPage() {
         .recommendationsPanel { min-width:0; }
         .recommendationsHeader { flex-wrap:wrap; justify-content:space-between; gap:8px 16px; }
         .recommendationsHeader p { margin:2px 0 0; color:var(--crl-muted); font-size:16px; }
-        .recommendationsHeader .toolbarButton { width:auto; min-height:44px; }
+        .recommendationReportActions { display:flex; flex-wrap:wrap; gap:8px; }
+        .recommendationReportActions button {
+          box-sizing:border-box; min-height:44px; padding:9px 13px; border:1px solid transparent; border-radius:10px;
+          background:#244f7d; color:#fff; font:700 16px/1.25 Arial,sans-serif; cursor:pointer;
+          transition:background-color .16s ease;
+        }
+        .recommendationReportActions button[data-action="export"] { background:#236949; }
+        .recommendationReportActions button:disabled { opacity:.52; cursor:not-allowed; }
+        .recommendationReportActions button:focus-visible { outline:2px solid #568cd1; outline-offset:2px; }
         .recommendationsCount,.recommendationsEmpty { margin:14px 16px; font-size:17px; color:var(--crl-muted); }
         .recommendationsList { display:grid; gap:10px; list-style:none; margin:0; padding:0 16px 16px; }
         .recommendationCard { min-width:0; border:1px solid var(--crl-line); border-radius:12px; overflow:hidden; }
@@ -12451,7 +12459,7 @@ export default function TeacherPage() {
         .recommendationDrawerBody dd {
           margin:0; font-size:17px; color:var(--crl-text); white-space:pre-wrap; overflow-wrap:anywhere;
         }
-        .recommendationsHeader .toolbarButton,.recommendationCardHeader .toolbarButton { font-size:16px; }
+        .recommendationCardHeader .toolbarButton { font-size:16px; }
         .recommendationDrawer { background:var(--crl-surface-2); }
         .recommendationDrawer[open] { background:var(--crl-surface); }
         .recommendationDrawer summary {
@@ -12464,11 +12472,21 @@ export default function TeacherPage() {
         }
         .recommendationDrawer summary span {
           position:relative; display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--crl-line-strong);
-          border-radius:50%; background:var(--crl-surface-2);
+          border-radius:50%; background:var(--crl-surface-2); transition:background-color .16s ease,border-color .16s ease;
         }
         .recommendationDrawer[open] summary span { background:var(--crl-surface); }
         .recommendationDrawer[open] summary svg { transform:rotate(180deg); }
         .recommendationDrawer summary:focus-visible { outline:2px solid #568cd1; outline-offset:-3px; }
+        @media(hover:hover) and (pointer:fine) {
+          .recommendationReportActions button[data-action="print"]:hover:not(:disabled) { background:#2f649b; }
+          .recommendationReportActions button[data-action="export"]:hover:not(:disabled) { background:#2c805a; }
+          .recommendationDrawer summary:hover span {
+            background:color-mix(in srgb,var(--crl-surface),#94bae8 24%); border-color:#7398c4;
+          }
+        }
+        @media(prefers-reduced-motion:reduce) {
+          .recommendationReportActions button,.recommendationDrawer summary span { transition:none; }
+        }
         .recommendationDrawerBody { display:grid; gap:16px; margin:0; padding:2px 18px 18px; }
         .recommendationDrawerBody > div { display:grid; gap:5px; }
         .recommendationDrawerBody dt { font-size:16px; font-weight:800; color:var(--crl-text); }
@@ -12480,7 +12498,8 @@ export default function TeacherPage() {
         }
         @media(max-width:490px) {
           .recommendationFilters { grid-template-columns:minmax(0,1fr); }
-          .recommendationsHeader .toolbarButton { width:100%; }
+          .recommendationReportActions { width:100%; }
+          .recommendationReportActions button { flex:1; }
         }
         .learnerRoster:focus-visible { outline:2px solid var(--crl-active-bg,#3978b5); outline-offset:3px; }
         html[data-crl-theme] .learnerRoster .inlineActions .smallButton{min-height:44px!important;min-width:60px;padding:7px 10px!important;font:700 13px/1.25 Arial,Helvetica,sans-serif!important;border:1px solid currentColor!important;border-radius:9px!important;display:inline-flex;align-items:center;justify-content:center}
@@ -12692,7 +12711,9 @@ export default function TeacherPage() {
                       )
                     }
                   >
-                    <span className="bentoLabel">{tab.label}</span>
+                    <span className="bentoLabel">{tab.id === "conduct" || tab.id === "records"
+                      ? tab.label.split(" ").map(word => <span key={word}>{word}</span>)
+                      : tab.label}</span>
                     <span className="bentoIcon" aria-hidden="true">
                       <TeacherMenuIcon name={tab.id} />
                     </span>
@@ -13031,6 +13052,9 @@ export default function TeacherPage() {
                   periods={PERIODS}
                   section={selectedClass.name}
                   year={selectedYear?.label}
+                  schoolName={user?.school_name}
+                  schoolId={user?.school_id}
+                  teacherName={user?.full_name || user?.username}
                   readOnly={classReadonly}
                   onSave={saveLearnerRecommendation}
                   onError={showToast}

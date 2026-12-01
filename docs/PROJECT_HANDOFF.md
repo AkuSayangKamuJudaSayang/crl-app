@@ -199,8 +199,11 @@ open in the account overlay.
 
 Learner cards keep recommendation text and intervention selections in a native
 disclosure independent of the Edit overlay. Save compares the trimmed text and
-confirmed intervention set with their original values. Export and offline
-replay still use the saved period record.
+confirmed intervention set with their original values. Reporting and offline
+replay still use the saved period record. Release CRL-2026-12-01.1 replaces the
+recommendations workbook with a PDF that shares its A4 pages with Print Report.
+The report keeps the current filters and puts the teacher’s signature block
+beside learner content on the last page.
 
 ## Teacher overview and intervention dropdown — CRL-2026-11-29.3
 
