@@ -5,6 +5,17 @@ release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
 
+## Exporting locally saved assessment results — CRL-2026-12-13.2
+
+A completed result saved on the teacher's device can appear in the official
+class Excel report before cloud sync. The export uses the selected class and
+timeline and leaves the pending indicator and sync journal intact. A reachable
+server normally supplies the workbook, while an unavailable host falls back
+to the retained class data and prepared Excel template. A class authorization
+error cannot fall through to local download. The prior global report wrapper
+and its unscoped table download are retired. A Railway edge 404 can use the
+cached teacher shell, while API probes still check the real server.
+
 ## Learner countdown and session cancellation — CRL-2026-12-13.1
 
 The learner's starting overlay is driven by a deadline for the active

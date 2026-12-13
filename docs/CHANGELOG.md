@@ -1,5 +1,27 @@
 # CRL-App version and change notes
 
+## CRL-2026-12-13.2 — Excel export during pending sync
+
+Dated 13 December 2026 in Asia/Manila.
+
+Class Excel export uses the selected teacher, year, section and timeline's
+saved results when a completed assessment is waiting to sync. It uses the
+same CRLA workbook template and charts for failed network requests, server
+errors and a verified Railway edge 404. Authorization failures still surface
+as errors. The older global report fetch wrapper and its unscoped table
+fallback were removed. Export is read-only and does not change the outbox.
+
+Teacher cache v152 keeps the workbook assets and manifest through a partial
+shell refresh. A cached teacher page can open during a Railway edge outage.
+The teacher layout, record export and workbook file tracing were updated.
+No migration, dependency or record edits are required. Rollback can use the
+previous release; pending results stay in their existing local store.
+
+Verified with a synthetic workbook containing a newer pending result, a
+completed older result, an unassessed learner, a foreign learner and a
+separate section. Regressions open the XLSX, inspect its scoped rows and
+charts, and exercise provider outages, cache upgrades and access errors.
+
 ## CRL-2026-12-13.1 — Learner countdown and End Session
 
 Dated 13 December 2026 in Asia/Manila.

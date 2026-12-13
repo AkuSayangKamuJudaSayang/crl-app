@@ -1,7 +1,6 @@
 import TeacherAssessmentRecovery from "../../components/TeacherAssessmentRecovery";
 import TeacherOfflineMenuOSGate from "../components/TeacherOfflineMenuOSGate";
 import TeacherOfflinePreload from "../components/TeacherOfflinePreload";
-import OfflineReportRuntime from "../components/OfflineReportRuntime";
 import PwaBackGuard from "../components/PwaBackGuard";
 import AppTextSelectionGuard from "../../components/AppTextSelectionGuard";
 
@@ -22,7 +21,6 @@ export default function TeacherLayout({
       <AppTextSelectionGuard />
       <TeacherOfflinePreload />
       <TeacherOfflineMenuOSGate />
-      <OfflineReportRuntime />
       <PwaBackGuard />
       <TeacherAssessmentRecovery>{children}</TeacherAssessmentRecovery>
     </>

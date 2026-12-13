@@ -1,4 +1,4 @@
-const CACHE_NAME = "crla-pwa-v151";
+const CACHE_NAME = "crla-pwa-v152";
 
 const APP_SHELL = [
   "/",
@@ -20,25 +20,31 @@ const APP_SHELL = [
   "/login-slides/classroom-3.webp",
 ];
 
+function isTeacherOfflineAsset(pathname) {
+  return pathname.startsWith("/templates/") || pathname === "/teacher-manifest.webmanifest";
+}
+
 function isStaticAsset(url) {
   return url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
+    isTeacherOfflineAsset(url.pathname) ||
     /\.(?:png|jpg|jpeg|svg|webp|ico|woff2?|ttf|css|js)$/.test(url.pathname);
 }
 
 function shouldBypass(url) {
-  return url.pathname.startsWith("/install/") || url.pathname.endsWith(".webmanifest") || url.pathname === "/api/" || url.pathname.startsWith("/api/");
+  return url.pathname.startsWith("/install/") || (url.pathname.endsWith(".webmanifest") && url.pathname !== "/teacher-manifest.webmanifest") || url.pathname === "/api/" || url.pathname.startsWith("/api/");
 }
 
 async function clearOldCaches() {
   const keys = await caches.keys();
   const cache = await caches.open(CACHE_NAME);
   // Open tabs can still reference chunks from the previous deployment.
-  // Preserve immutable build assets before replacing old document caches.
+  // Keep build assets and working export templates while a new shell warms.
   for (const key of keys.filter((key) => key.startsWith("crla-pwa-") && key !== CACHE_NAME)) {
     const previous = await caches.open(key);
     for (const request of await previous.keys()) {
-      if (!new URL(request.url).pathname.startsWith("/_next/static/")) continue;
+      const pathname = new URL(request.url).pathname;
+      if (!pathname.startsWith("/_next/static/") && !isTeacherOfflineAsset(pathname)) continue;
       if (await cache.match(request)) continue;
       const response = await previous.match(request);
       if (response?.ok) await cache.put(request, response);
@@ -163,6 +169,10 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then(async (response) => {
+        if (request.mode === "navigate" && response.status === 404 &&
+            response.headers.get("x-railway-fallback") === "true") {
+          return (await caches.match(request)) || (await caches.match(url.pathname)) || response;
+        }
         // Keep dependency warming alive without delaying navigation.
         event.waitUntil(cacheResponse(request, response.clone()));
         return response;

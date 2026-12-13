@@ -107,6 +107,10 @@ async function dispatch(type, request, data) {
   const previous = await caches.open("crla-pwa-v22");
   await previous.put("/_next/static/chunks/previous-build.js", new Response("old tab bundle"));
   await previous.put("/teacher", new Response("old dashboard"));
+  const workbookPath = "/templates/CRLA3_Grade3Scoresheet_v3.xlsx";
+  const manifestPath = "/teacher-manifest.webmanifest";
+  await previous.put(workbookPath, new Response("saved workbook template"));
+  await previous.put(manifestPath, new Response("saved teacher manifest"));
   const learner = await caches.open("learner-private-cache");
   await learner.put("/learner", new Response("learner shell"));
   await dispatch("activate");
@@ -127,6 +131,18 @@ async function dispatch(type, request, data) {
   console.log("PASS offline assessment navigation serves its own shell and cached builds; API stays network-only");
 
   offline = false;
+  const missingApp = new Response('{"message":"Application not found"}', {
+    status: 404, headers: { "x-railway-fallback": "true" },
+  });
+  resources.set(normalize("/teacher"), missingApp);
+  resources.set(normalize(workbookPath), missingApp);
+  resources.set(normalize(manifestPath), missingApp);
+  assert.equal(await (await dispatch("fetch", { url: normalize("/teacher"), method: "GET", mode: "navigate" })).text(), "old dashboard");
+  assert.equal(await (await dispatch("fetch", new Request(normalize(workbookPath)))).text(), "saved workbook template");
+  assert.equal(await (await dispatch("fetch", new Request(normalize(manifestPath)))).text(), "saved teacher manifest");
+  resources.set(normalize("/teacher"), new Response("Application 404", { status: 404 }));
+  assert.equal((await dispatch("fetch", { url: normalize("/teacher"), method: "GET", mode: "navigate" })).status, 404);
+  console.log("PASS Railway edge fallback uses the saved teacher shell and report assets; application 404 stays authoritative");
   resource("/teacher","new dashboard","text/html");
   resource("/login","new login","text/html");
   resource("/_next/static/chunks/reconnected.js", "reconnected bundle");
@@ -136,6 +152,8 @@ async function dispatch(type, request, data) {
   assert.ok(!stores.has("crla-pwa-v22"));
   assert.equal(await (await current.match("/_next/static/chunks/previous-build.js")).text(), "old tab bundle");
   assert.equal(await (await current.match("/teacher")).text(), "new dashboard");
+  assert.equal(await (await current.match(workbookPath)).text(), "saved workbook template");
+  assert.equal(await (await current.match(manifestPath)).text(), "saved teacher manifest");
   assert.ok(stores.has("learner-private-cache"));
   console.log("PASS successful background warm-up replaces old documents while preserving open-tab chunks and learner caches");
   const warmStart=fetched.length;

@@ -70,3 +70,66 @@ const exported=await buildIndividualSummaryWorkbook(context),individualZip=await
 await assert.rejects(()=>buildIndividualSummaryWorkbook({...context,period:'MoSY'}),/full saved result/);await assert.rejects(()=>buildIndividualSummaryWorkbook({...context,learner:{...learner,class_section_id:'other'}}),/full saved result/);
 const source=fs.readFileSync('components/SharedAssessmentResults.jsx','utf8');assert.ok(source.includes('individualPrintButton'));assert.ok(source.includes('individualExportButton'));assert.ok(source.includes('generation===individualExportGeneration.current'));const directory=fs.readFileSync('components/CoordinatorLearnerRecords.jsx','utf8');assert.ok(directory.includes('variant="record-list"'));assert.ok(directory.includes('<ClassDialog title={`Assessment Records'));assert.ok(!directory.includes('Exports include BoSY'));assert.ok(directory.includes('aria-haspopup="dialog"'));assert.ok(!fs.readFileSync('app/teacher/page.jsx','utf8').includes('TeacherRecordsExport'));
 console.log('PASS profile-only-green Class Summary XLSX/SVG-print layout, strict OOXML, workbook-derived A4 pages, 33/90/125/empty rosters, all timeline/report choices, real merged time headers, fully wrapped printable remarks, 6 cached charts, blank Filipino series/theme colors, separated pie, individual saved-evidence XLSX and scope rejection, modal directory and removed teacher bulk control');
+
+const { exportTeacherClassWorkbook } = await import('../lib/teacherClassWorkbook.mjs');
+const classWorkbookInput = {
+  teacher: context.teacher, section: context.section, year: context.year, period: 'BoSY', mode: 'scoresheet',
+  learners: [
+    { ...learner, teacher_id: 7, last_name: 'Pending' },
+    { ...learner, teacher_id: 7, id: 12, last_name: 'Unassessed' },
+    { ...learner, teacher_id: 7, id: 13, last_name: 'Other Section', class_section_id: 'other' },
+    { ...learner, teacher_id: 8, id: 14, last_name: 'Other Teacher' },
+  ],
+  assessments: [
+    { ...context.detail, teacher_id: 7, id: -313, date_administered: '2026-12-13', offline_pending: true },
+    { ...context.detail, teacher_id: 7, date_administered: '2026-11-03', task1_score: 3 },
+    { ...context.detail, teacher_id: 8, id: 55, date_administered: '2027-01-03', task1_score: 1 },
+    { ...context.detail, learner_id: 13, id: -316, offline_pending: true },
+  ],
+};
+const originalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async path => new Response(fs.readFileSync('public' + path));
+  const pendingExport = await exportTeacherClassWorkbook({
+    ...classWorkbookInput,
+    fetcher: async () => assert.fail('A completed pending result must come from the device, even while online'),
+  });
+  assert.equal(pendingExport.source, 'device');
+  const pendingModel = await readWorkbookPrintModel(new Uint8Array(await pendingExport.blob.arrayBuffer()), ['scoresheet','class-record','summary']);
+  const [pendingScore,pendingRecord,pendingSummary] = pendingModel.sheets;
+  assert.match(pendingScore.cells.get('11:3').value, /Pending/i);
+  assert.equal(String(pendingScore.cells.get('11:6').value), '9');
+  assert.match(pendingScore.cells.get('12:3').value, /Unassessed/i);
+  assert.ok(!pendingScore.cells.get('12:6')?.value);
+  assert.match(pendingRecord.cells.get('8:3').value, /Pending/i);
+  assert.equal(pendingSummary.drawings.filter(item => item.chart).length, 6);
+  const classWorkbookText = pendingModel.sheets.flatMap(sheet => [...sheet.cells.values()].map(cell => cell.value)).join(' ');
+  assert.doesNotMatch(classWorkbookText, /Other (?:Section|Teacher)/i);
+
+  const synced = { ...classWorkbookInput, assessments: classWorkbookInput.assessments.slice(1) };
+  const cloud = await exportTeacherClassWorkbook({
+    ...synced,
+    fetcher: async url => {
+      assert.match(url, /class_section_id=a/);
+      return new Response(await pendingExport.blob.arrayBuffer(), { headers: { 'Content-Type': pendingExport.blob.type } });
+    },
+  });
+  assert.equal(cloud.source, 'server');
+  for (const [status, headers] of [[500, {}], [404, { 'x-railway-fallback': 'true' }]]) {
+    const result = await exportTeacherClassWorkbook({
+      ...synced, fetcher: async () => Response.json({error:'Unavailable'}, {status,headers}),
+    });
+    assert.equal(result.source, 'device');
+    assert.ok(result.blob.size > 1000);
+  }
+  for (const status of [401,403,404]) {
+    await assert.rejects(() => exportTeacherClassWorkbook({
+      ...synced, fetcher: async () => Response.json({error:'Class access denied'}, {status}),
+      buildOffline: async () => assert.fail('A normal access error cannot fall back to offline reporting'),
+    }), /Class access denied/);
+  }
+  await assert.rejects(() => exportTeacherClassWorkbook({ ...synced, section:{...context.section,teacherId:8} }), /assigned to your account/);
+} finally {
+  globalThis.fetch = originalFetch;
+}
+console.log('PASS real class XLSX uses the latest completed pending result, excludes other classes and teachers, and survives a Railway edge 404 without masking class access errors');

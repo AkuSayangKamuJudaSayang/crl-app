@@ -7,6 +7,7 @@ import Select from '../../components/Select';
 import AuthenticatorQr from '../../components/AuthenticatorQr';
 import {getRegistrationName} from "../../lib/registrationName.mjs";
 import {assessmentRecordFilename} from "../../lib/assessmentRecordFilename.mjs";
+import {exportTeacherClassWorkbook} from "../../lib/teacherClassWorkbook.mjs";
 import {downloadBlob} from "../../lib/downloadFile";
 import DashboardSkeleton from '../../components/DashboardSkeleton';
 import AppLoadingScreen from '../components/AppLoadingScreen';
@@ -2286,68 +2287,24 @@ export default function TeacherPage() {
         );
 
         try {
-          let blob;
-          try {
-            const response = await fetch(
-              `/api/reports/excel?period=${encodeURIComponent(
-                period
-              )}&mode=${encodeURIComponent(
-                recordsView
-              )}&class_section_id=${encodeURIComponent(selectedSectionId)}`,
-              {
-                method:
-                  "GET",
-                credentials:
-                  "include",
-                cache:
-                  "no-store",
-                headers: {
-                  Accept:
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                },
-              }
-            );
+          const { blob, source } = await exportTeacherClassWorkbook({
+            teacher: user,
+            section: selectedClass,
+            year: selectedYear,
+            learners,
+            assessments,
+            period,
+            mode: recordsView,
+            offline: isOffline || navigator.onLine === false,
+          });
 
-            if (!response.ok) {
-              let message = "Unable to generate the Excel assessment record.";
+          downloadBlob(blob, assessmentRecordFilename({
+            schoolYear: selectedYear.label, section: selectedClass.name, period,
+          }));
 
-              try {
-                const data = await response.json();
-
-                message = data?.error || message;
-              } catch {
-                // Keep fallback.
-              }
-
-              throw new Error(message);
-            }
-
-            blob = await response.blob();
-          } catch (requestError) {
-            const networkFailure =
-              typeof navigator !== "undefined" && navigator.onLine === false ||
-              requestError instanceof TypeError ||
-              /offline|failed to fetch|network/i.test(String(requestError?.message || ""));
-
-            if (!networkFailure) throw requestError;
-
-            const { buildOfflineAssessmentWorkbook } = await import(
-              "../../lib/offlineExcelExport"
-            );
-            blob = await buildOfflineAssessmentWorkbook({
-              teacher: { ...user, section: selectedClass?.name || "", schoolYear: selectedYear?.label || "", classSectionId: selectedSectionId },
-              learners,
-              assessments,
-        selectedSectionId, selectedClass, selectedYear,
-              period,
-            });
-          }
-
-          downloadBlob(blob, assessmentRecordFilename({schoolYear:selectedYear?.label,section:selectedClass?.name,period}));
-
-          showToast(
-            `${period} Excel assessment record generated successfully.`
-          );
+          showToast(source === "device"
+            ? `${period} Excel assessment record exported from results saved on this device.`
+            : `${period} Excel assessment record generated successfully.`);
         } catch (error) {
           console.error(
             "Excel export failed:",
@@ -2373,7 +2330,7 @@ export default function TeacherPage() {
         user,
         learners,
         assessments,
-        selectedSectionId, selectedClass, selectedYear,
+        selectedClass, selectedYear, isOffline,
       ]
     );
 
