@@ -1,9 +1,24 @@
 # CRL-App maintenance and capstone documentation notes
 
-Last reviewed: 30 November 2026, Asia/Manila. Read `CHANGELOG.md` for the dated
+Last reviewed: 13 December 2026, Asia/Manila. Read `CHANGELOG.md` for the dated
 release history and `../AGENTS.md` for the required maintenance workflow.
 Verify the current source before changing behavior. These notes intentionally
 exclude identifying school context, device inventories and deployment details.
+
+## Learner countdown and session cancellation — CRL-2026-12-13.1
+
+The learner's starting overlay is driven by a deadline for the active
+assessment. Connection changes can temporarily hide the overlay, while
+the clock continues to its deadline. Resetting to code entry clears it.
+
+Manual End Session keeps one durable cancellation for the selected code
+and removes that run's unfinished local answers. Known cloud hosts are
+closed immediately when reachable. If the server cannot confirm, the
+terminal request retries on reconnect. Cancellation of a known host is
+independent of unrelated queued roster or reporting writes. Journal-only
+starts still follow ordered reconciliation, and the automatic disconnect
+policy remains separate from a teacher-confirmed cancellation. This is
+session cancellation and creates no completed assessment result.
 
 ## Chart tooltips and learner drill-downs — CRL-2026-11-30.5
 

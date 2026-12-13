@@ -2128,60 +2128,24 @@ export default function LearnerPage({ onExit }) {
       return;
     }
 
-    assessmentStartedRef.current =
-      true;
-
-    if (
-      countdownTimerRef.current
-    ) {
-      window.clearInterval(
-        countdownTimerRef.current
-      );
-    }
-
-    let value = 3;
-
+    assessmentStartedRef.current = true;
+    const deadline = Date.now() + 3000;
     setCountdown(3);
     setShowStartOverlay(true);
 
-    countdownTimerRef.current =
-      window.setInterval(
-        () => {
-          value -= 1;
-
-          if (
-            value <= 0
-          ) {
-            window.clearInterval(
-              countdownTimerRef.current
-            );
-
-            countdownTimerRef.current =
-              null;
-
-            setCountdown(null);
-            setShowStartOverlay(false);
-            return;
-          }
-
-          setCountdown(
-            value
-          );
-        },
-        1000
-      );
-
-    return () => {
-      if (
-        countdownTimerRef.current
-      ) {
-        window.clearInterval(
-          countdownTimerRef.current
-        );
-        countdownTimerRef.current =
-          null;
+    // A brief disconnect can rerun this effect while the countdown is at 1.
+    // Keep the clock owned by this assessment until it expires or resets.
+    countdownTimerRef.current = window.setInterval(() => {
+      const remaining = Math.ceil((deadline - Date.now()) / 1000);
+      if (remaining <= 0) {
+        window.clearInterval(countdownTimerRef.current);
+        countdownTimerRef.current = null;
+        setCountdown(null);
+        setShowStartOverlay(false);
+        return;
       }
-    };
+      setCountdown(remaining);
+    }, 200);
   }, [
     joined,
     connected,

@@ -1192,7 +1192,7 @@ async function discardCanceledAssessmentWork(userId, codes, automaticTimeout = f
   if (!plan.canceledCodes.length) return plan;
 
   // Keep cancellation and journal compaction in one IndexedDB transaction.
-  // A canceled run retains only a possible start handshake and its host_end.
+  // A canceled run retains its terminal host_end request.
   await offlineApplyChanges(plan.changes);
   await purgeAssessmentSessionData(plan.canceledCodes);
 
@@ -1213,6 +1213,49 @@ async function discardCanceledAssessmentWork(userId, codes, automaticTimeout = f
   } catch {}
   announceTeacherDataUpdated("assessment-canceled");
   return plan;
+}
+
+async function acknowledgeCloudCancellation(originalFetch, entry, userId, token) {
+  if (entry?.kind !== "host_end" || entry.body?.auto_timeout === true ||
+      Number(entry.userId) !== userId || !navigator.onLine) return null;
+  const localCode = queuedAssessmentCode(entry);
+  const host = await getOfflineHostSession(localCode);
+  if (!host?.canceled || Number(host.teacher_id || host.teacherId) !== userId) return null;
+
+  // A journal-only start may still be in flight or may never reach the cloud.
+  // Leave those runs to ordered replay, which can resolve the server code.
+  const serverCode = host.server_code || (host.offline_created === false ? localCode : "");
+  if (!serverCode) return null;
+
+  let receipt;
+  try {
+    const response = await fetchCloudAssessment(originalFetch, entry.url, makeBearerInit({
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ action: "host_end", code: serverCode }),
+    }, token), liveAssessmentRequestTimeoutMs("host_end", "POST"));
+    if (!response.ok) return null;
+    receipt = await readResponseJson(response);
+    if (receipt?.status !== "ok" || (!receipt.session?.ended && !receipt.already_ended)) return null;
+  } catch (error) {
+    if (!isNetworkError(error) && error?.name !== "AbortError") throw error;
+    return null;
+  }
+
+  await serializeOfflineMutation(async () => {
+    const entries = await getOfflineOutbox(userId);
+    const pending = entries.find(row => row.id === entry.id);
+    if (pending?.kind === "host_end" && pending.body?.auto_timeout !== true) {
+      await removeOfflineMutation(entry.id);
+    }
+  }).catch(error => console.warn("Cloud ended the assessment. Local acknowledgement will retry:", error));
+  // The learner may be paired under the original local code after sync.
+  return {
+    ...receipt,
+    session: { ...receipt.session, code: localCode, stage: "ended", ended: true, connected: false },
+  };
 }
 
 async function relatedCancellationCodes(userId, code, automaticTimeout) {
@@ -1473,7 +1516,18 @@ async function performOutboxSync() {
   // When there are queued writes, keep the ownership/tombstone cleanup guard
   // ahead of replay, then re-read the queue after it may have removed entries.
   await cleanupLegacyDeletedLearners(userId);
-  const entries = await getOfflineOutbox(userId);
+  let entries = await getOfflineOutbox(userId);
+  if (oldCancellationCodes.length && navigator.onLine && window.__crlOriginalFetch &&
+      await canReachCloud(window.__crlOriginalFetch)) {
+    const token = extractOfflineToken(session);
+    // An independent cloud cancellation must not wait for a roster edit,
+    // report, or another learner's work to be accepted.
+    for (const entry of entries.filter(row => row.kind === "host_end")) {
+      await acknowledgeCloudCancellation(window.__crlOriginalFetch, entry, userId, token)
+        .catch(error => console.warn("Cloud cancellation will retry:", error));
+    }
+    entries = await getOfflineOutbox(userId);
+  }
   if (!entries.length) { blockedOutboxEntry = null; publishSyncStatus({ phase: "idle" }); return; }
   if (blockedOutboxEntry) {
     const blockedRow = entries.find(row => row.id === blockedOutboxEntry.id &&
@@ -3285,7 +3339,7 @@ export default function OfflineRuntime() {
       // End Session and the 60-second disconnect timeout are cancellations,
       // not assessment submissions. Discard every queued answer, passage
       // note, metric and final review for these codes *before* synchronizing
-      // anything. A pending host_start is followed only by host_end.
+      // anything. Then close a known cloud host before returning to the roster.
       if (offlineSessionActive && isAssessmentRequest && action === "host_end" &&
           method !== "GET" && body?.code) {
         const userId = Number(tokenSession.user.id);
@@ -3293,12 +3347,19 @@ export default function OfflineRuntime() {
           userId, body.code, body.auto_timeout === true);
         const canceled = await serializeOfflineMutation(() =>
           discardCanceledAssessmentWork(userId, affectedCodes, body.auto_timeout === true));
-        if (canceled.canceledCodes.includes(String(body.code).trim().toUpperCase())) {
-          if (navigator.onLine) void syncOutbox();
-          return jsonResponse({
+        const code = normalizeCanceledCodes(body.code)[0];
+        if (canceled.canceledCodes.includes(code)) {
+          const queuedEnd = canceled.changes.map(change => change.value)
+            .find(entry => entry?.kind === "host_end" && queuedAssessmentCode(entry) === code);
+          const receipt = await acknowledgeCloudCancellation(originalFetch, queuedEnd, userId, offlineToken)
+            .catch(error => {
+              console.warn("Assessment ended locally. Cloud cancellation will retry:", error);
+              return null;
+            });
+          if (navigator.onLine) void syncOutbox(true);
+          return jsonResponse(receipt || {
             status: "ok", canceled: true, completed: false, offline: true,
-            session: { code: String(body.code).trim().toUpperCase(),
-              stage: "ended", ended: true, connected: false },
+            session: { code, stage: "ended", ended: true, connected: false },
           });
         }
       }

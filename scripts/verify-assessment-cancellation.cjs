@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const vm = require("node:vm");
 
 (async () => {
   const { queuedAssessmentCode, buildCanceledAssessmentPlan } =
@@ -104,6 +105,53 @@ const fs = require("node:fs");
     "Cancellation must serialize against the final save transaction");
   assert(api.includes('where: { id: freshHost.assessmentSessionId, teacherId: userId, isCompleted: false }'),
     "Cancel incomplete assessment results but preserve saved assessments");
+
+  const ackStart = runtime.indexOf("async function acknowledgeCloudCancellation(");
+  const ackEnd = runtime.indexOf("async function relatedCancellationCodes(", ackStart);
+  assert.ok(ackStart > 0 && ackEnd > ackStart);
+  let cloudHost = { ...hostWrite, offline_created: false };
+  let response = { ok: true, session: { code, ended: true } };
+  const sent = [], removed = [];
+  const context = vm.createContext({
+    navigator: { onLine: true }, queuedAssessmentCode, TypeError,
+    getOfflineHostSession: async () => cloudHost,
+    fetchCloudAssessment: async (_, url, init) => {
+      assert.equal(url, "/api/assessment?action=host_end");
+      sent.push(JSON.parse(init.body));
+      if (response instanceof Error) throw response;
+      return response;
+    },
+    readResponseJson: async result => ({ status: "ok", ...result }),
+    makeBearerInit: (init, token) => { assert.equal(token, "test-token"); return init; },
+    liveAssessmentRequestTimeoutMs: () => 20_000,
+    isNetworkError: error => error instanceof TypeError,
+    serializeOfflineMutation: work => work(),
+    getOfflineOutbox: async () => remaining,
+    removeOfflineMutation: id => { removed.push(id); },
+  });
+  vm.runInContext(runtime.slice(ackStart, ackEnd), context);
+  const acknowledge = (entry = cancellation) => context.acknowledgeCloudCancellation(null, entry, 11, "test-token");
+  assert.equal((await acknowledge()).session.code, code);
+  assert.deepEqual(sent, [{ action: "host_end", code }]);
+  assert.deepEqual(removed, ["end"], "Only the confirmed cancellation leaves the journal");
+  response = { ok: true, already_ended: true };
+  cloudHost = { ...hostWrite, offline_created: true, server_code: "CLD234" };
+  assert.equal((await acknowledge()).session.code, code, "The learner keeps its local pairing code");
+  assert.equal(sent.at(-1).code, "CLD234");
+  response = new TypeError("Network interrupted");
+  assert.equal(await acknowledge(), null);
+  response = { ok: false, status: 503 };
+  assert.equal(await acknowledge(), null);
+  assert.deepEqual(removed, ["end", "end"], "Keep unsuccessful cancellations queued");
+  const sentCount = sent.length;
+  cloudHost = { ...hostWrite, offline_created: true };
+  assert.equal(await acknowledge(), null, "Leave unconfirmed starts to ordered sync");
+  cloudHost = { ...hostWrite, offline_created: false };
+  assert.equal(await acknowledge({ ...cancellation, body: { ...cancellation.body, auto_timeout: true } }), null);
+  cloudHost = { ...cloudHost, teacher_id: 22 };
+  assert.equal(await acknowledge(), null);
+  assert.equal(sent.length, sentCount);
+  console.log("PASS direct cloud End acknowledges only the selected session, respects remapped codes, and keeps unsuccessful and offline ends queued");
 
   console.log("PASS canceled assessment drops scoring and starts; old 0/38 queue compacts; 60s timeout, owned scope, completed preservation and terminal host guards");
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,5 +1,31 @@
 # CRL-App version and change notes
 
+## CRL-2026-12-13.1 — Learner countdown and End Session
+
+Dated 13 December 2026 in Asia/Manila.
+
+The learner countdown uses a three-second deadline and keeps running through
+connection-state changes. A reconnect or delayed timer can no longer leave
+the starting overlay at 1. Returning to code entry resets it for the next run.
+
+Confirming End Session discards the selected run's unfinished work and
+requests immediate cloud cancellation when the app knows the server host.
+If the cloud cannot confirm, the device keeps the cancellation queued.
+Eligible manual cancellations can sync ahead of unrelated blocked writes.
+This replaces waiting for the ordinary offline outbox to replay the end.
+The existing disconnect timeout and completed-result protections still apply.
+
+Updated the learner and teacher assessment controllers, OfflineRuntime,
+teacher cache v151, learner cache v41, and connectivity and cancellation
+regressions. The lockfile updates transitive ws from 8.21.3 to 8.23.2.
+There is no database migration. Rollback uses the previous application
+release and does not reopen sessions already ended.
+
+A clean npm install, zero-finding dependency audit, assessment regression
+suite, and production build passed. Regressions cover a connection change at 1,
+delayed countdown ticks, exact cancellation scope, mapped cloud codes,
+and retry after failed acknowledgement.
+
 ## CRL-2026-12-01.1 — Recommendations report and teacher menu
 
 Dated 1 December 2026 in Asia/Manila.

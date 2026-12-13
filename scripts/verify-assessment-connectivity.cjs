@@ -79,6 +79,45 @@ const vm = require("node:vm");
   // device handoff. Neither a successful old response nor a failed old join
   // may change the new learner's screen.
   const learner = fs.readFileSync("app/learner/LearnerAssessmentPage.jsx", "utf8");
+  const countdownStart = learner.indexOf("  useEffect(() => {\n    if (\n      !joined ||\n      !connected ||");
+  const countdownEnd = learner.indexOf("  const refreshStatus", countdownStart);
+  assert.ok(countdownStart > 0 && countdownEnd > countdownStart);
+  let now = 0, countdown = null, overlay = false, nextTimer = 0, cleanup;
+  const timers = new Map();
+  const countdownContext = vm.createContext({
+    joined: true, connected: true, completed: false, ended: false,
+    Date: { now: () => now },
+    assessmentStartedRef: { current: false }, countdownTimerRef: { current: null },
+    setCountdown: value => { countdown = value; },
+    setShowStartOverlay: visible => { overlay = visible; },
+    window: {
+      setInterval: callback => { timers.set(++nextTimer, callback); return nextTimer; },
+      clearInterval: id => timers.delete(id),
+    },
+    useEffect: effect => { cleanup?.(); cleanup = effect(); },
+  });
+  const renderCountdown = () => vm.runInContext(learner.slice(countdownStart, countdownEnd), countdownContext);
+  const tick = time => { now = time; for (const callback of timers.values()) callback(); };
+  renderCountdown();
+  assert.equal(countdown, 3);
+  tick(1000);
+  tick(2000);
+  assert.equal(countdown, 1);
+  countdownContext.connected = false;
+  renderCountdown();
+  tick(5000);
+  countdownContext.connected = true;
+  renderCountdown();
+  assert.equal(countdown, null);
+  assert.equal(overlay, false);
+  assert.equal(timers.size, 0);
+  countdownContext.assessmentStartedRef.current = false;
+  renderCountdown();
+  assert.equal(countdown, 3);
+  tick(60_000);
+  assert.equal(overlay, false);
+  console.log("PASS the learner countdown expires after connection changes at 1 and delayed browser timers");
+
   const updates = [];
   let release;
   const learnerContext = vm.createContext({

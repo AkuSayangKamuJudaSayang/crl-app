@@ -5512,9 +5512,11 @@ export default function TeacherAssessmentPage({
         resolveTeacherRecovery(code);
         clearAssessmentPeerSeen("teacher", code);
         try {
-          localStorage.removeItem(
-            "crla_host_session"
-          );
+          const saved = JSON.parse(localStorage.getItem("crla_host_session") || "null");
+          if (String(saved?.code || saved?.session?.code || "").trim().toUpperCase() ===
+              String(code).trim().toUpperCase()) {
+            localStorage.removeItem("crla_host_session");
+          }
         } catch {
           /* Storage may be unavailable. */
         }
